@@ -4,5 +4,6 @@ import './styles.css';
 import './reference/site.css';
 import './reference/kill-detail.css';
 import './battle.css';
+import './ktop.css';
 
 createRoot(document.getElementById('root')!).render(<App />);

@@ -3,10 +3,14 @@ import type {
   EntitySide,
   EsiKillListResponse,
   EsiKillmail,
+  FeedStatus,
   KillDetail,
   KillListResponse,
+  QueueStatus,
   RelatedResponse,
   SearchResponse,
+  SearchStatus,
+  StoreStatus,
   Top10Response,
 } from './types';
 
@@ -82,6 +86,22 @@ export function fetchEntityKills(kind: EntityKind, id: string, side: EntitySide)
 
 export function fetchTop10(): Promise<Top10Response> {
   return api<Top10Response>('/api/top10');
+}
+
+export function fetchQueueStatus(): Promise<QueueStatus> {
+  return api<QueueStatus>('/v1/queue');
+}
+
+export function fetchStoreStatus(): Promise<StoreStatus> {
+  return api<StoreStatus>('/v1/status');
+}
+
+export function fetchSearchStatus(): Promise<SearchStatus> {
+  return api<SearchStatus>('/v1/search/status');
+}
+
+export function fetchFeedStatus(): Promise<FeedStatus> {
+  return api<FeedStatus>('/api/feed/status');
 }
 
 export function fetchKill(id: string): Promise<KillDetail> {

@@ -233,3 +233,49 @@ export interface EsiKillListResponse {
   data: EsiKillmail[];
   pagination: Pagination;
 }
+
+export interface QueueLane {
+  lane: number;
+  depth: number;
+  oldest_age_seconds: number | null;
+}
+
+export interface BudgetBucket {
+  remaining: number;
+  capacity: number;
+}
+
+export interface QueueStatus {
+  pending: number;
+  max_pending: number;
+  lanes: QueueLane[];
+  esi?: {
+    total: BudgetBucket;
+    untrusted: BudgetBucket;
+    peer: BudgetBucket;
+  };
+}
+
+export interface StoreStatus {
+  store_id: string;
+  manifest_version: number;
+  records: number;
+  max_id: number;
+  high_seq: number;
+  sealed_seq: number;
+  newest_ingested_at: number;
+  lag_seconds: number;
+}
+
+export interface SearchStatus {
+  extractor: string;
+  docs: number;
+  cursor_seq: number;
+  lag_events: number;
+  segments: number;
+}
+
+export interface FeedStatus {
+  clients: number;
+  latestSeq: number | null;
+}

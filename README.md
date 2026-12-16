@@ -8,6 +8,7 @@
 - 击杀筛选：solo、NPC、高安、低安、00、虫洞、旗舰、角色、公司、联盟、星系、船型和船组。
 - 详情页：Battle report、受害者、最后一击、最高伤害、完整攻击者、物品、装配、原始 ESI JSON、EFT、外部工具菜单。
 - Battle report：相关击坠总览、推断队伍、参与者、船组/船型统计、伤害分摊、累计损失时间线、可筛选击坠 feed。
+- kTop：实时服务状态、队列深度、原始记录、索引、订阅者、ESI token budget 和短期趋势。
 - 实体页：角色、公司、联盟、星系的 kills/losses。
 - 宇宙搜索：星系、区域、船型、船组和物品。
 - 实时协议适配器：Native SSE、EVE-KILL SSE、killmail.stream full/fast、RedisQ `/listen.php`、SocketKill Engine.IO HTTP polling。
@@ -84,6 +85,7 @@ Cloudflare API token 需要 Pages 部署权限；Workflow 使用官方 `cloudfla
 | 宇宙搜索 | `GET /api/search?q=...` |
 | Top 10 | `GET /api/top10` |
 | Battle report | `GET /api/related/{systemID}/{time}/`，`POST /api/killmails/search` |
+| kTop / ingest queue | `GET /v1/status`，`GET /v1/search/status`，`GET /api/feed/status`，`GET /v1/queue` |
 | Native SSE | `GET /v1/stream` |
 | EVE-KILL SSE | `GET /api/feed/stream` |
 | killmail.stream | `GET /poll/{queueID}?stream=full|fast` |

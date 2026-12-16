@@ -15,7 +15,7 @@ export function Layout() {
       <header className="site-header">
         <div className="header-inner">
           <Link className="brand" to="/"><House size={17} /><span>WinterCo Killboard</span></Link>
-          <nav className="site-nav" aria-label="Main navigation"><NavLink to="/" end>Home</NavLink><NavLink to="/kills">Kills</NavLink><NavLink to="/kills?type=big">Top</NavLink><NavLink to="/search">Search</NavLink></nav>
+          <nav className="site-nav" aria-label="Main navigation"><NavLink to="/" end>Home</NavLink><NavLink to="/kills">Kills</NavLink><NavLink to="/ktop">Top</NavLink><NavLink to="/search">Search</NavLink></nav>
           <form className="global-search" onSubmit={submit}><Search size={15} /><input aria-label="Search systems, ships, and regions" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search…" /><kbd>/</kbd></form>
           <a className="api-link" href="https://github.com/undocknow/killapi" target="_blank" rel="noreferrer">API Docs <ExternalLink size={12} /></a>
         </div>
