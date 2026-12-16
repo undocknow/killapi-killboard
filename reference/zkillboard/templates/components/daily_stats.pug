@@ -1,0 +1,664 @@
+- $dailyStats = is_object($dailyStats ?? null) ? (array) $dailyStats : ($dailyStats ?? []);
+- $dailyDays = $dailyDays ?? [];
+- $dailySide = in_array(($dailySide ?? 'kills'), ['kills', 'losses']) ? $dailySide : 'kills';
+- $dailySelectedDays = array_values((array) ($dailySelectedDays ?? []));
+
+if (!empty($dailyStats['async']))
+  - $dailyToken = count($dailySelectedDays) > 0 ? implode(',', $dailySelectedDays) : (((($dailySelectedStart ?? '') != '') && (($dailySelectedEnd ?? '') != '')) ? ($dailySelectedStart . '..' . $dailySelectedEnd) : 'all');
+  - $dailyQueryBase = '/asearch/daily/?type=' . rawurlencode((string) ($entityType ?? $key ?? '')) . '&id=' . rawurlencode((string) ($entityID ?? $id ?? '')) . '&side=' . rawurlencode((string) $dailySide) . '&days=' . rawurlencode((string) $dailyToken);
+  if (($dailyDate ?? null) != null)
+    - $dailyQueryBase .= '&date=' . rawurlencode((string) $dailyDate);
+  if (($dailyGraphStart ?? null) != null && ($dailyGraphEnd ?? null) != null)
+    - $dailyQueryBase .= '&graph=' . rawurlencode($dailyGraphStart . '..' . $dailyGraphEnd);
+  style.
+    .daily-async-part:not([data-show-loading="1"]) > .daily-async-placeholder { visibility: hidden; }
+  .daily-async(data-base=$dailyQueryBase data-reserved-height="1635" style="min-height: 1635px;" aria-live="polite" aria-atomic="false" aria-busy="true")
+    .daily-async-part(data-part="history" style="min-height: 275px;")
+      .daily-async-placeholder.text-center.p-4(role="status") Daily stats are processing...
+    .daily-async-part(data-part="summary" style="min-height: 70px;")
+      .daily-async-placeholder.text-center.p-4(role="status") Daily summary is processing...
+    .daily-async-part(data-part="topvalues" style="min-height: 340px;")
+      .daily-async-placeholder.text-center.p-4(role="status") Top ISK is processing...
+    .row
+      .col-lg-4
+        .daily-async-part(data-part="toplists" data-group="characterID" style="min-height: 430px;")
+          .daily-async-placeholder.text-center.p-4(role="status") Top characters are processing...
+      .col-lg-4
+        .daily-async-part(data-part="toplists" data-group="corporationID" style="min-height: 430px;")
+          .daily-async-placeholder.text-center.p-4(role="status") Top corporations are processing...
+      .col-lg-4
+        .daily-async-part(data-part="toplists" data-group="allianceID" style="min-height: 430px;")
+          .daily-async-placeholder.text-center.p-4(role="status") Top alliances are processing...
+    .row
+      .col-lg-4
+        .daily-async-part(data-part="toplists" data-group="factionID" style="min-height: 430px;")
+          .daily-async-placeholder.text-center.p-4(role="status") Top factions are processing...
+      .col-lg-4
+        .daily-async-part(data-part="toplists" data-group="shipTypeID" style="min-height: 430px;")
+          .daily-async-placeholder.text-center.p-4(role="status") Top ships are processing...
+      .col-lg-4
+        .daily-async-part(data-part="toplists" data-group="groupID" style="min-height: 430px;")
+          .daily-async-placeholder.text-center.p-4(role="status") Top groups are processing...
+    .row
+      .col-lg-4
+        .daily-async-part(data-part="toplists" data-group="solarSystemID" style="min-height: 430px;")
+          .daily-async-placeholder.text-center.p-4(role="status") Top systems are processing...
+      .col-lg-4
+        .daily-async-part(data-part="toplists" data-group="regionID" style="min-height: 430px;")
+          .daily-async-placeholder.text-center.p-4(role="status") Top regions are processing...
+      .col-lg-4
+        .daily-async-part(data-part="toplists" data-group="locationID" style="min-height: 430px;")
+          .daily-async-placeholder.text-center.p-4(role="status") Top locations are processing...
+    .daily-async-part(data-part="labels" style="min-height: 430px;")
+      .daily-async-placeholder.text-center.p-4(role="status") Labels are processing...
+  script.
+    if (typeof loadDailyAsyncParts == "function") loadDailyAsyncParts();
+else if (empty($dailyStats))
+  h4 Daily stats are not available for this entity yet.
+else
+  - $graphStart = $dailyGraphStart ?? $dailySelectedStart;
+  - $graphEnd = $dailyGraphEnd ?? $dailySelectedEnd;
+  - if (($dailyGraphStart ?? null) == null && ($dailyDate ?? null) != null && count($dailySelectedDays) == 1) { $graphStart = date('Y-m-01', strtotime($dailyDate)); $graphEnd = date('Y-m-t', strtotime($dailyDate)); }
+  - $dailyGraph = (function ($dailyDays, $selectedDays, $selectedStart, $selectedEnd, $viewStart, $viewEnd) {
+  -   $byDay = [];
+  -   foreach ((array) $dailyDays as $row) { $row = is_object($row) ? (array) $row : (array) $row; if (isset($row['day'])) $byDay[$row['day']] = $row; }
+  -   if (count($byDay) == 0) return null;
+  -   ksort($byDay);
+  -   $zero = ['summary' => ['count' => 0, 'isk' => 0, 'points' => 0]];
+  -   $history = [];
+  -   $bucketed = false;
+  -   foreach ($byDay as $row) { if (($row['periodEnd'] ?? ($row['day'] ?? '')) != ($row['day'] ?? '')) { $bucketed = true; break; } }
+  -   if ($bucketed) { $history = array_values($byDay); } else { $cursor = new DateTimeImmutable(array_key_first($byDay), new DateTimeZone('UTC')); $end = new DateTimeImmutable(array_key_last($byDay), new DateTimeZone('UTC')); while ($cursor <= $end) { $day = $cursor->format('Y-m-d'); $history[] = $byDay[$day] ?? ['day' => $day, 'periodEnd' => $day, 'kills' => $zero, 'losses' => $zero]; $cursor = $cursor->modify('+1 day'); } }
+  -   $days = array_map(function ($row) { return $row['day']; }, $history);
+  -   $periodEnds = array_map(function ($row) { return $row['periodEnd'] ?? $row['day']; }, $history);
+  -   $count = count($days);
+  -   $selectedStart = $selectedStart ?? (count($selectedDays) > 0 ? min($selectedDays) : $days[0]);
+  -   $selectedEnd = $selectedEnd ?? (count($selectedDays) > 0 ? max($selectedDays) : $periodEnds[$count - 1]);
+  -   if ($selectedStart > $selectedEnd) { $tmp = $selectedStart; $selectedStart = $selectedEnd; $selectedEnd = $tmp; }
+  -   $startIndexFor = function ($date) use ($periodEnds, $count) { for ($i = 0; $i < $count; $i++) { if ($periodEnds[$i] >= $date) return $i; } return $count - 1; };
+  -   $endIndexFor = function ($date) use ($days, $count) { for ($i = $count - 1; $i >= 0; $i--) { if ($days[$i] <= $date) return $i; } return 0; };
+  -   $selectedStartIdx = $startIndexFor($selectedStart);
+  -   $selectedEndIdx = $endIndexFor($selectedEnd);
+  -   $allSelected = $selectedStartIdx == 0 && $selectedEndIdx == $count - 1;
+  -   $viewStart = $viewStart ?? $selectedStart;
+  -   $viewEnd = $viewEnd ?? $selectedEnd;
+  -   if ($viewStart > $viewEnd) { $tmp = $viewStart; $viewStart = $viewEnd; $viewEnd = $tmp; }
+  -   $viewStartIdx = $startIndexFor($viewStart);
+  -   $viewEndIdx = $endIndexFor($viewEnd);
+  -   if ($viewStartIdx > $viewEndIdx) { $tmp = $viewStartIdx; $viewStartIdx = $viewEndIdx; $viewEndIdx = $tmp; }
+  -   $graphZoomed = $viewStartIdx > 0 || $viewEndIdx < $count - 1;
+  -   if ($graphZoomed) { $history = array_slice($history, $viewStartIdx, $viewEndIdx - $viewStartIdx + 1); $days = array_map(function ($row) { return $row['day']; }, $history); $periodEnds = array_map(function ($row) { return $row['periodEnd'] ?? $row['day']; }, $history); $count = count($days); $startIndexFor = function ($date) use ($periodEnds, $count) { for ($i = 0; $i < $count; $i++) { if ($periodEnds[$i] >= $date) return $i; } return $count - 1; }; $endIndexFor = function ($date) use ($days, $count) { for ($i = $count - 1; $i >= 0; $i--) { if ($days[$i] <= $date) return $i; } return 0; }; }
+  -   $startIdx = $startIndexFor(max($selectedStart, $days[0]));
+  -   $endIdx = $endIndexFor(min($selectedEnd, $periodEnds[$count - 1]));
+  -   if ($startIdx > $endIdx) { $tmp = $startIdx; $startIdx = $endIdx; $endIdx = $tmp; }
+  -   $selectionCoversGraph = $startIdx == 0 && $endIdx == $count - 1;
+  -   $width = 1200; $height = 220; $bandHeight = 150; $mid = 118; $padX = 18; $graphWidth = $width - ($padX * 2);
+  -   $x = function ($idx) use ($count, $width, $padX, $graphWidth) { return $count <= 1 ? ($width / 2) : ($padX + (($idx / ($count - 1)) * $graphWidth)); };
+  -   $rangeStartX = round($x($startIdx), 2); $rangeEndX = round($x($endIdx), 2);
+  -   $rangeFor = function ($start, $end) use ($days, $periodEnds, $x, $startIndexFor, $endIndexFor) { $start = max($start, $days[0]); $end = min($end, $periodEnds[count($periodEnds) - 1]); if ($start > $end) return null; $startIdx = $startIndexFor($start); $endIdx = $endIndexFor($end); if ($startIdx > $endIdx) return null; return ['start' => $start, 'end' => $end, 'x' => round($x($startIdx), 2), 'endX' => round($x($endIdx), 2), 'midX' => round(($x($startIdx) + $x($endIdx)) / 2, 2)]; };
+  -   $heightFor = function ($value, $max, $maxHeight) { $value = max(0, (float) $value); return $max <= 0 || $value <= 0 ? 0 : round(min($maxHeight, ($value / $max) * $maxHeight), 2); };
+  -   $series = ['kills' => ['count' => [], 'isk' => [], 'points' => []], 'losses' => ['count' => [], 'isk' => [], 'points' => []]];
+  -   foreach ($history as $row) { foreach (['kills', 'losses'] as $side) { $summary = is_object($row[$side]['summary'] ?? null) ? (array) $row[$side]['summary'] : ($row[$side]['summary'] ?? []); foreach (['count', 'isk', 'points'] as $metric) $series[$side][$metric][] = (float) ($summary[$metric] ?? 0); } }
+  -   $path = function ($values, $above, $max, $maxHeight) use ($x, $mid, $heightFor) { $points = []; foreach (array_values($values) as $idx => $value) { $h = $heightFor($value, $max, $maxHeight); $points[] = round($x($idx), 2) . ' ' . round($above ? ($mid - $h) : ($mid + $h), 2); } return 'M ' . round($x(0), 2) . " $mid L " . implode(' L ', $points) . ' L ' . round($x(max(0, count($values) - 1)), 2) . " $mid Z"; };
+  -   $metrics = [['key' => 'count', 'label' => 'Ships', 'killColor' => '#5cb85c', 'lossColor' => '#d9534f'], ['key' => 'isk', 'label' => 'ISK', 'killColor' => '#5bc0de', 'lossColor' => '#b85c9e'], ['key' => 'points', 'label' => 'Points', 'killColor' => '#f0ad4e', 'lossColor' => '#9370db']];
+  -   foreach ($metrics as &$metric) { $key = $metric['key']; $killMax = max(array_merge($series['kills'][$key], [1])); $lossMax = max(array_merge($series['losses'][$key], [1])); $metric['killPath'] = $path($series['kills'][$key], true, $killMax, $mid - 14); $metric['lossPath'] = $path($series['losses'][$key], false, $lossMax, 24); }
+  -   $dayHits = [];
+  -   foreach ($history as $idx => $row) { $killSummary = is_object($row['kills']['summary'] ?? null) ? (array) $row['kills']['summary'] : ($row['kills']['summary'] ?? []); $lossSummary = is_object($row['losses']['summary'] ?? null) ? (array) $row['losses']['summary'] : ($row['losses']['summary'] ?? []); $killCount = (float) ($killSummary['count'] ?? 0); $lossCount = (float) ($lossSummary['count'] ?? 0); if ($killCount > 0 || $lossCount > 0) $dayHits[] = ['day' => $row['day'], 'x' => round($x($idx), 2), 'width' => max(3, round($graphWidth / max(1, $count), 2)), 'title' => $row['day'] . (($row['periodEnd'] ?? $row['day']) != $row['day'] ? ('..' . $row['periodEnd']) : '') . ' - Kills: ' . number_format($killCount, 0) . ' / Losses: ' . number_format($lossCount, 0)]; }
+  -   $years = []; $months = []; $dayTicks = [];
+  -   $cursor = new DateTimeImmutable(substr($days[0], 0, 4) . '-01-01', new DateTimeZone('UTC')); $last = new DateTimeImmutable($days[$count - 1], new DateTimeZone('UTC')); $lastPeriodEnd = $periodEnds[$count - 1];
+  -   while ($cursor <= $last) { $yearStart = $cursor->format('Y-01-01'); $yearEnd = $cursor->format('Y-12-31'); $range = $rangeFor($yearStart, $yearEnd); if ($range != null) { $range['start'] = $yearStart; $range['end'] = $yearEnd; $range['textX'] = abs($range['midX'] - $rangeStartX) < 22 ? min($width - $padX, $range['midX'] + 22) : (abs($range['midX'] - $rangeEndX) < 22 ? max($padX, $range['midX'] - 22) : $range['midX']); $years[] = $range + ['label' => $cursor->format('Y')]; } for ($m = 1; $m <= 12; $m++) { $month = $cursor->setDate((int) $cursor->format('Y'), $m, 1); $monthStart = $month->format('Y-m-01'); $monthEnd = $month->modify('last day of this month')->format('Y-m-d'); if ($monthStart > $lastPeriodEnd) continue; $range = $rangeFor($monthStart, $monthEnd); if ($range != null) { $range['start'] = $monthStart; $range['end'] = $monthEnd; $range['textX'] = abs($range['midX'] - $rangeStartX) < 22 ? min($width - $padX, $range['midX'] + 22) : (abs($range['midX'] - $rangeEndX) < 22 ? max($padX, $range['midX'] - 22) : $range['midX']); $months[] = $range + ['label' => $month->format('M Y'), 'short' => $month->format('M')]; } } $cursor = $cursor->modify('+1 year'); }
+  -   $viewDays = (new DateTimeImmutable($days[0], new DateTimeZone('UTC')))->diff(new DateTimeImmutable($periodEnds[$count - 1], new DateTimeZone('UTC')))->days + 1;
+  -   if (!$bucketed && $viewDays <= 90) { foreach ($days as $idx => $day) { $tickX = round($x($idx), 2); $tickTextX = abs($tickX - $rangeStartX) < 22 ? min($width - $padX, $tickX + 22) : (abs($tickX - $rangeEndX) < 22 ? max($padX, $tickX - 22) : $tickX); $dayTicks[] = ['day' => $day, 'x' => $tickX, 'textX' => $tickTextX, 'label' => (new DateTimeImmutable($day, new DateTimeZone('UTC')))->format('j')]; } }
+  -   return ['width' => $width, 'height' => $height, 'bandHeight' => $bandHeight, 'bandMid' => $mid, 'padX' => $padX, 'graphWidth' => $graphWidth, 'historyDays' => $days, 'historyPeriodEnds' => $periodEnds, 'rangeStartDay' => $days[$startIdx], 'rangeEndDay' => $days[$endIdx], 'rangeStartX' => $rangeStartX, 'rangeEndX' => $rangeEndX, 'allSelected' => $allSelected, 'graphZoomed' => $graphZoomed, 'selectionCoversGraph' => $selectionCoversGraph, 'metrics' => $metrics, 'years' => $years, 'months' => $months, 'dayTicks' => $dayTicks, 'dayHits' => $dayHits];
+  - })($dailyDays, $dailySelectedDays, $dailySelectedStart, $dailySelectedEnd, $graphStart, $graphEnd);
+  - $dailyAllSelected = isset($dailySelectionAll) ? (bool) $dailySelectionAll : ($dailyGraph['allSelected'] ?? true);
+  - $dailyYear = substr((string) (($dailySelectedStart ?? null) ?: ($dailyGraph['rangeStartDay'] ?? '')), 0, 4);
+  - $dailyYearStart = preg_match('/^\d{4}$/', $dailyYear) ? ($dailyYear . '-01-01') : '';
+  - $dailyYearEnd = preg_match('/^\d{4}$/', $dailyYear) ? ($dailyYear . '-12-31') : '';
+  - $dailyShowYearButton = $dailyYearStart != '' && !(($graphStart ?? '') <= $dailyYearStart && ($graphEnd ?? '') >= $dailyYearEnd);
+  | <!--daily-part-history-start-->
+  if ($dailyGraph != null)
+    .daily-history-graph.w-100.mb-3(style="overflow: hidden;" data-base-url=('/' . $key . '/' . $id . '/daily/') data-history-days=implode(',', $dailyGraph['historyDays']) data-history-period-ends=implode(',', $dailyGraph['historyPeriodEnds']) data-range-start=$dailyGraph['rangeStartDay'] data-range-end=$dailyGraph['rangeEndDay'] data-selected-start=($dailySelectedStart ?? '') data-selected-end=($dailySelectedEnd ?? '') data-all-selected=($dailyAllSelected ? '1' : '0') data-current-side=$dailySide data-view-width=$dailyGraph['width'] data-band-mid=$dailyGraph['bandMid'] data-pad-x=$dailyGraph['padX'] data-graph-width=$dailyGraph['graphWidth'])
+      svg.d-block.w-100(viewBox=('0 0 ' . $dailyGraph['width'] . ' ' . $dailyGraph['height']) preserveAspectRatio="none" style=('height: ' . $dailyGraph['height'] . 'px;'))
+        style.
+          .daily-stream-area { opacity: 0.82; filter: drop-shadow(0 0 3px rgba(255,255,255,0.12)); }
+          .daily-stream-area:hover { opacity: 0.95; }
+          .daily-range-handle { cursor: ew-resize; }
+          .daily-range-hit { opacity: 0; }
+          .daily-range-guide { pointer-events: none; }
+          .daily-range-left-shade, .daily-range-right-shade, .daily-range-fill { pointer-events: none; }
+          .daily-range-grip { pointer-events: none; }
+          .daily-range-visual { pointer-events: none; }
+          .daily-range-link { cursor: pointer; }
+          .daily-range-link:hover text { fill: #fff; }
+          .daily-token-link { cursor: pointer; }
+          .daily-token-link:hover text { fill: #fff; }
+          .daily-month-hit { cursor: pointer; opacity: 0; pointer-events: all; }
+          .daily-day-hit { cursor: pointer; opacity: 0; }
+        rect(x="0" y="0" width=$dailyGraph['width'] height=$dailyGraph['height'] fill="#0d0d0d")
+        each $metric, $metricIdx in $dailyGraph['metrics']
+          - $metricKey = $metric['key'];
+          g.daily-metric-layer(data-metric=$metricKey style=($metricIdx == 0 ? '' : 'display: none;'))
+            defs
+              linearGradient(id=('daily-kill-' . $metricKey) x1="0" x2="0" y1="0" y2="1")
+                stop(offset="0%" stop-color=$metric['killColor'] stop-opacity="0.95")
+                stop(offset="100%" stop-color=$metric['killColor'] stop-opacity="0.22")
+              linearGradient(id=('daily-loss-' . $metricKey) x1="0" x2="0" y1="0" y2="1")
+                stop(offset="0%" stop-color=$metric['lossColor'] stop-opacity="0.22")
+                stop(offset="100%" stop-color=$metric['lossColor'] stop-opacity="0.95")
+            rect(x="0" y="0" width=$dailyGraph['width'] height=$dailyGraph['bandHeight'] fill="#111")
+            text.daily-metric-title(x="8" y="16" fill="#aaa" font-size="13")= $metric['label']
+            line(x1="0" x2=$dailyGraph['width'] y1=($dailyGraph['bandMid'] - 60) y2=($dailyGraph['bandMid'] - 60) stroke="#1d1d1d" stroke-width="1")
+            line(x1="0" x2=$dailyGraph['width'] y1=$dailyGraph['bandMid'] y2=$dailyGraph['bandMid'] stroke="#444" stroke-width="1.4")
+            line(x1="0" x2=$dailyGraph['width'] y1=($dailyGraph['bandMid'] + 20) y2=($dailyGraph['bandMid'] + 20) stroke="#1d1d1d" stroke-width="1")
+            path.daily-stream-area(d=$metric['killPath'] fill=('url(#daily-kill-' . $metricKey . ')') stroke=$metric['killColor'] stroke-width="2")
+              title= 'Kill ' . $metric['label']
+            path.daily-stream-area(d=$metric['lossPath'] fill=('url(#daily-loss-' . $metricKey . ')') stroke=$metric['lossColor'] stroke-width="2")
+              title= 'Loss ' . $metric['label']
+        g.daily-day-links
+          each $day in $dailyGraph['dayHits']
+            rect.daily-day-hit(data-day=$day['day'] x=($day['x'] - ($day['width'] / 2)) y="18" width=$day['width'] height=($dailyGraph['bandHeight'] - 22) fill="#fff")
+              title= $day['title']
+        g.daily-range-selector
+          - $rangeRailY = $dailyGraph['height'] - 24;
+          - $rangeRailHeight = 14;
+          - $dayTickY = $rangeRailY - 42;
+          - $monthTickY = $rangeRailY - 27;
+          - $yearTickY = $rangeRailY - 10;
+          rect.daily-range-left-shade(x="0" y="0" width=$dailyGraph['rangeStartX'] height=$dailyGraph['height'] fill="#000" opacity="0.14")
+          rect.daily-range-right-shade(x=$dailyGraph['rangeEndX'] y="0" width=($dailyGraph['width'] - $dailyGraph['rangeEndX']) height=$dailyGraph['height'] fill="#000" opacity="0.14")
+          line.daily-range-guide.daily-range-left-guide(x1=$dailyGraph['rangeStartX'] x2=$dailyGraph['rangeStartX'] y1="0" y2=$dailyGraph['height'] stroke="#5bc0de" stroke-width="1" opacity="0.28")
+          line.daily-range-guide.daily-range-right-guide(x1=$dailyGraph['rangeEndX'] x2=$dailyGraph['rangeEndX'] y1="0" y2=$dailyGraph['height'] stroke="#5bc0de" stroke-width="1" opacity="0.28")
+          each $year in $dailyGraph['years']
+            g.daily-range-link(data-start=$year['start'] data-end=$year['end'])
+              title= $year['label']
+              rect.daily-month-hit(x=$year['x'] y=($yearTickY - 11) width=max(10, $year['endX'] - $year['x']) height="14" fill="#fff")
+              text(x=max($dailyGraph['padX'] + 11, min($dailyGraph['width'] - $dailyGraph['padX'] - 11, $year['midX'])) y=$yearTickY fill="#9aa" font-size="12" text-anchor="middle")= $year['label']
+          each $month in $dailyGraph['months']
+            g.daily-range-link(data-start=$month['start'] data-end=$month['end'])
+              title= $month['label']
+              rect.daily-month-hit(x=$month['x'] y=($monthTickY - 11) width=max(8, $month['endX'] - $month['x']) height="14" fill="#fff")
+              line(x1=$month['x'] x2=$month['x'] y1=($monthTickY - 8) y2=($yearTickY - 12) stroke="#3b6f7b" stroke-width="1" opacity="0.72")
+              if (count($dailyGraph['months']) <= 14)
+                text(x=max($dailyGraph['padX'] + 11, min($dailyGraph['width'] - $dailyGraph['padX'] - 11, $month['midX'])) y=$monthTickY fill="#9aa" font-size="10" text-anchor="middle")= $month['short']
+          each $day in $dailyGraph['dayTicks']
+            g
+              title= $day['day']
+              rect.daily-day-hit(data-day=$day['day'] x=($day['x'] - 6) y=($dayTickY - 10) width="12" height="12" fill="#fff")
+              line(x1=$day['x'] x2=$day['x'] y1=($dayTickY - 8) y2=($dayTickY - 4) stroke="#34565d" stroke-width="1" opacity="0.8" pointer-events="none")
+              text(x=max($dailyGraph['padX'] + 11, min($dailyGraph['width'] - $dailyGraph['padX'] - 11, $day['x'])) y=$dayTickY fill="#899" font-size="8" text-anchor="middle" pointer-events="none")= $day['label']
+          rect(x=$dailyGraph['padX'] y=$rangeRailY width=$dailyGraph['graphWidth'] height=$rangeRailHeight rx="3" fill="#000" opacity="0.3")
+          rect.daily-range-fill(x=$dailyGraph['rangeStartX'] y=$rangeRailY width=max(1, $dailyGraph['rangeEndX'] - $dailyGraph['rangeStartX']) height=$rangeRailHeight rx="3" fill="#5bc0de" opacity="0.28")
+          if (!empty($dailyGraph['graphZoomed']))
+            g.daily-token-link(data-token="all")
+              title All
+              rect.daily-range-hit(x=(($dailyGraph['width'] / 2) - 15) y=($rangeRailY - 5) width="30" height=($rangeRailHeight + 10) fill="#fff")
+              text(x=($dailyGraph['width'] / 2) y=($rangeRailY + 12) fill="#c9f3fb" font-size="18" font-weight="700" text-anchor="middle") ⟷
+          if (!$dailyGraph['allSelected'] && empty($dailyGraph['selectionCoversGraph']) && $dailyGraph['rangeStartDay'] != $dailyGraph['rangeEndDay'])
+            - $zoomSelectionX = ($dailyGraph['rangeStartX'] + $dailyGraph['rangeEndX']) / 2;
+            - if (!empty($dailyGraph['graphZoomed']) && abs($zoomSelectionX - ($dailyGraph['width'] / 2)) < 34) { $zoomSelectionX = ($dailyGraph['width'] / 2) + 34; }
+            g.daily-token-link(data-token=($dailyGraph['rangeStartDay'] . '..' . $dailyGraph['rangeEndDay']))
+              title Zoom to selection
+              rect.daily-range-hit(x=($zoomSelectionX - 18) y=($rangeRailY - 5) width="36" height=($rangeRailHeight + 10) fill="#fff")
+              text(x=$zoomSelectionX y=($rangeRailY + 11) fill="#c9f3fb" font-size="15" font-weight="700" text-anchor="middle") ⇢⇠
+          rect.daily-range-handle.daily-range-hit.daily-range-left(data-handle="left" x=($dailyGraph['rangeStartX'] - 10) y="0" width="20" height=$dailyGraph['height'] fill="#fff")
+            title Drag range start
+          rect.daily-range-visual.daily-range-left-visual(x=($dailyGraph['rangeStartX'] - 4) y=($rangeRailY - 4) width="8" height=($rangeRailHeight + 8) rx="3" fill="#111" stroke="#9adff0" stroke-width="1")
+          line.daily-range-grip(x1=$dailyGraph['rangeStartX'] x2=$dailyGraph['rangeStartX'] y1=($rangeRailY + 2) y2=($rangeRailY + $rangeRailHeight - 2) stroke="#9adff0" stroke-width="1" opacity="0.9")
+          rect.daily-range-handle.daily-range-hit.daily-range-right(data-handle="right" x=($dailyGraph['rangeEndX'] - 10) y="0" width="20" height=$dailyGraph['height'] fill="#fff")
+            title Drag range end
+          rect.daily-range-visual.daily-range-right-visual(x=($dailyGraph['rangeEndX'] - 4) y=($rangeRailY - 4) width="8" height=($rangeRailHeight + 8) rx="3" fill="#111" stroke="#9adff0" stroke-width="1")
+          line.daily-range-grip(x1=$dailyGraph['rangeEndX'] x2=$dailyGraph['rangeEndX'] y1=($rangeRailY + 2) y2=($rangeRailY + $rangeRailHeight - 2) stroke="#9adff0" stroke-width="1" opacity="0.9")
+      .d-flex.flex-wrap.justify-content-between.align-items-center(style="gap: 0.5em; font-size: 0.9em;")
+        .d-flex.flex-wrap.align-items-center(style="gap: 0.5em;")
+          .btn-group.btn-group-sm.daily-metric-toggle(role="group" aria-label="Daily graph metric")
+            button.btn.btn-primary.active(type="button" data-metric="count") Ships
+            button.btn.btn-secondary(type="button" data-metric="isk") ISK
+            button.btn.btn-secondary(type="button" data-metric="points") Points
+          .btn-group.btn-group-sm.daily-side-toggle(role="group" aria-label="Daily graph side")
+            button.btn(type="button" data-side="kills" class=($dailySide == 'kills' ? 'btn-primary active' : 'btn-secondary')) Kills
+            button.btn(type="button" data-side="losses" class=($dailySide == 'losses' ? 'btn-primary active' : 'btn-secondary')) Losses
+        if (!$dailyAllSelected)
+          .btn-group.btn-group-sm.ms-auto
+            if ($dailyShowYearButton)
+              a.btn.btn-secondary.daily-token-link(href=('/' . $key . '/' . $id . '/daily/') data-token=($dailyYear . '-01-01..' . $dailyYear . '-12-31'))= $dailyYear
+            a.btn.btn-secondary.daily-token-link(href=('/' . $key . '/' . $id . '/daily/') data-token="all") All
+      script.
+        if (window.zkbDailyStatsMetric) {
+          document.querySelectorAll(".daily-history-graph").forEach(function (graph) {
+            var metric = window.zkbDailyStatsMetric;
+            graph.querySelectorAll(".daily-metric-layer").forEach(function (layer) {
+              layer.style.display = layer.getAttribute("data-metric") == metric ? "" : "none";
+            });
+            graph.querySelectorAll(".daily-metric-toggle button").forEach(function (item) {
+              var active = item.getAttribute("data-metric") == metric;
+              item.classList.toggle("active", active);
+              item.classList.toggle("btn-primary", active);
+              item.classList.toggle("btn-secondary", !active);
+            });
+          });
+        }
+        if (!window.zkbDailyStatsGraphSpaBound) {
+          window.zkbDailyStatsGraphSpaBound = true;
+          var splitDays = function (value) {
+            return (value || "").split(",").filter(function (day) { return /^\d{4}-\d{2}-\d{2}$/.test(day); });
+          };
+          var splitPeriodEnds = function (graph) {
+            var days = splitDays(graph.getAttribute("data-history-days"));
+            var ends = splitDays(graph.getAttribute("data-history-period-ends"));
+            return days.map(function (day, idx) { return ends[idx] || day; });
+          };
+          var setAttrs = function (el, attrs) {
+            Object.keys(attrs).forEach(function (name) { if (el) el.setAttribute(name, attrs[name]); });
+          };
+          var keepDailyUrl = function (graph, hash) {
+            if (window.history && window.history.replaceState) {
+              var dailyHash = hash !== undefined ? hash : (window.location.hash || "");
+              var url = (graph.getAttribute("data-base-url") || window.location.href) + dailyHash;
+              window.history.replaceState(window.history.state || {}, document.title, url);
+            }
+          };
+          var monthEnd = function (ym) {
+            var parts = ym.split("-");
+            return ym + "-" + new Date(parseInt(parts[0], 10), parseInt(parts[1], 10), 0).getDate();
+          };
+          var currentMetric = function (graph) {
+            return window.zkbDailyStatsMetric || graph.getAttribute("data-current-metric") || "count";
+          };
+          var tokenToHash = function (token, graph, side, zoom) {
+            var metric = currentMetric(graph);
+            var statePrefix = (side == "losses" ? "l" : "") + (metric == "isk" ? "i" : (metric == "points" ? "p" : ""));
+            var prefix = (zoom ? "z" : "") + statePrefix;
+            var days = splitDays(graph.getAttribute("data-history-days"));
+            var periodEnds = splitPeriodEnds(graph);
+            if (token == "all") return statePrefix == "" ? "" : "#" + statePrefix + "all";
+            if (/^\d{4}-\d{2}-\d{2}$/.test(token)) return "#" + prefix + token;
+            var match = (token || "").match(/^(\d{4})-(\d{2})-(\d{2})\.\.(\d{4})-(\d{2})-(\d{2})$/);
+            if (!match) return "";
+            if (days.length > 0 && token == days[0] + ".." + periodEnds[periodEnds.length - 1]) return statePrefix == "" ? "" : "#" + statePrefix + "all";
+            if (match[1] == match[4] && match[2] == "01" && match[3] == "01" && match[5] == "12" && match[6] == "31") return "#" + prefix + match[1];
+            if (match[1] == match[4] && match[2] == match[5] && match[3] == "01" && token.split("..")[1] == monthEnd(match[1] + "-" + match[2])) return "#" + prefix + match[1] + "-" + match[2];
+            return "#" + prefix + token;
+          };
+          var hashToToken = function (hash) {
+            hash = decodeURIComponent((hash || "").replace(/^#/, ""));
+            if (hash == "") return null;
+            var zoom = hash.charAt(0) == "z";
+            if (zoom) hash = hash.substring(1);
+            var side = hash.charAt(0) == "l" ? "losses" : "kills";
+            if (side == "losses") hash = hash.substring(1);
+            var metric = hash.charAt(0) == "i" ? "isk" : (hash.charAt(0) == "p" ? "points" : "count");
+            if (metric != "count") hash = hash.substring(1);
+            if (hash == "all") return { type: "token", value: "all", side: side, zoom: zoom, metric: metric };
+            if (/^\d{4}$/.test(hash)) return { type: "token", value: hash + "-01-01.." + hash + "-12-31", side: side, zoom: zoom, metric: metric };
+            if (/^\d{4}-\d{2}$/.test(hash)) return { type: "token", value: hash + "-01.." + monthEnd(hash), side: side, zoom: zoom, metric: metric };
+            if (/^\d{4}-\d{2}-\d{2}$/.test(hash)) return { type: "day", value: hash, side: side, zoom: zoom, metric: metric };
+            if (/^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$/.test(hash)) {
+              var range = hash.split("..");
+              return range[0] <= range[1] ? { type: "token", value: hash, side: side, zoom: zoom, metric: metric } : { type: "token", value: "all", side: side, zoom: false, metric: metric };
+            }
+            return null;
+          };
+          var applyDailyMetric = function () {
+            document.querySelectorAll(".daily-history-graph").forEach(function (graph) {
+              var metric = window.zkbDailyStatsMetric || graph.getAttribute("data-current-metric") || "count";
+              graph.querySelectorAll(".daily-metric-layer").forEach(function (layer) {
+                layer.style.display = layer.getAttribute("data-metric") == metric ? "" : "none";
+              });
+              graph.querySelectorAll(".daily-metric-toggle button").forEach(function (item) {
+                var active = item.getAttribute("data-metric") == metric;
+                item.classList.toggle("active", active);
+                item.classList.toggle("btn-primary", active);
+                item.classList.toggle("btn-secondary", !active);
+              });
+            });
+          };
+          var loadDaily = function (graph, url, scroll, graphWindow) {
+            var headers = { "X-Requested-With": "XMLHttpRequest" };
+            var currentContent = document.querySelector("#zkb-page-content");
+            if (currentContent) currentContent.style.minHeight = Math.max(currentContent.offsetHeight || 0, currentContent.scrollHeight || 0) + "px";
+            if (graphWindow) headers["X-ZKB-Daily-Graph"] = graphWindow;
+            fetch(url, {
+              method: "GET",
+              credentials: "same-origin",
+              headers: headers
+            }).then(function (response) {
+              if (!response.ok || response.redirected) throw new Error("daily fetch failed");
+              return response.text();
+            }).then(function (html) {
+              var doc = new DOMParser().parseFromString(html, "text/html");
+              var next = doc.querySelector("#zkb-page-content");
+              var current = document.querySelector("#zkb-page-content");
+              if (!next || !current) throw new Error("daily content missing");
+              current.innerHTML = next.innerHTML;
+              if (typeof window.zkbExecuteInsertedScripts == "function") window.zkbExecuteInsertedScripts(current);
+              if (typeof initPageContent == "function") initPageContent();
+              applyDailyMetric();
+              window.scrollTo(scroll.x, scroll.y);
+            }).catch(function () {});
+          };
+          var ignoreDailyHashChange = false;
+          var setDailyHash = function (graph, hash) {
+            if ((window.location.hash || "") == hash) return navigateHashState(false, hash);
+            ignoreDailyHashChange = true;
+            if (typeof window.zkbSetSpaHash == "function") window.zkbSetSpaHash(hash, graph.getAttribute("data-base-url") || window.location.pathname);
+            else window.location.hash = hash;
+            navigateHashState(false, hash);
+          };
+          var graphWindowToken = function (graph) {
+            var days = splitDays(graph.getAttribute("data-history-days"));
+            var periodEnds = splitPeriodEnds(graph);
+            return days.length == 0 ? "" : (days[0] + ".." + periodEnds[periodEnds.length - 1]);
+          };
+          var selectionToken = function (graph) {
+            var days = splitDays(graph.getAttribute("data-history-days"));
+            var periodEnds = splitPeriodEnds(graph);
+            var start = graph.getAttribute("data-range-start");
+            var end = graph.getAttribute("data-range-end");
+            var endIdx = Math.max(0, days.indexOf(end));
+            var tokenEnd = periodEnds[endIdx] || end;
+            var selected = document.querySelector("h4[data-daily-selected-day]");
+            if (selected) return selected.getAttribute("data-daily-selected-day");
+            return (graph.getAttribute("data-all-selected") == "1" && start == days[0] && tokenEnd == periodEnds[periodEnds.length - 1]) ? "all" : (start + ".." + tokenEnd);
+          };
+          var navigateRange = function (graph, pushHistory) {
+            var start = graph.getAttribute("data-range-start");
+            var end = graph.getAttribute("data-range-end");
+            var days = splitDays(graph.getAttribute("data-history-days"));
+            var periodEnds = splitPeriodEnds(graph);
+            var endIdx = Math.max(0, days.indexOf(end));
+            var token = start + ".." + (periodEnds[endIdx] || end);
+            var side = graph.getAttribute("data-current-side") || "kills";
+            var graphWindow = graphWindowToken(graph);
+            if (pushHistory !== false) return setDailyHash(graph, tokenToHash(token, graph, side, false));
+            var url = (graph.getAttribute("data-base-url") || "") + encodeURIComponent(side) + "/" + token + "/";
+            var scroll = {
+              x: window.scrollX || window.pageXOffset || 0,
+              y: window.scrollY || window.pageYOffset || 0
+            };
+            loadDaily(graph, url, scroll, graphWindow);
+          };
+          var navigateToken = function (graph, side, token, keepWindow, pushHistory) {
+            if (pushHistory !== false) return setDailyHash(graph, tokenToHash(token, graph, side, !keepWindow));
+            var url = (graph.getAttribute("data-base-url") || "") + encodeURIComponent(side) + "/" + token + "/";
+            var graphWindow = keepWindow ? graphWindowToken(graph) : null;
+            var scroll = {
+              x: window.scrollX || window.pageXOffset || 0,
+              y: window.scrollY || window.pageYOffset || 0
+            };
+            loadDaily(graph, url, scroll, graphWindow);
+          };
+          var navigateDay = function (graph, side, day, keepWindow, pushHistory) {
+            if (pushHistory !== false) return setDailyHash(graph, tokenToHash(day, graph, side, !keepWindow));
+            var url = (graph.getAttribute("data-base-url") || "") + day + "/" + encodeURIComponent(side) + "/";
+            var graphWindow = keepWindow ? graphWindowToken(graph) : null;
+            var scroll = {
+              x: window.scrollX || window.pageXOffset || 0,
+              y: window.scrollY || window.pageYOffset || 0
+            };
+            loadDaily(graph, url, scroll, graphWindow);
+          };
+          var navigateHashState = function (pushHistory, hash) {
+            var graph = document.querySelector(".daily-history-graph");
+            if (!graph) return;
+            var selection = hashToToken(hash !== undefined ? hash : window.location.hash) || { type: "token", value: "all", side: "kills", zoom: false, metric: "count" };
+            window.zkbDailyStatsMetric = selection.metric || "count";
+            if (selection.type == "day") navigateDay(graph, selection.side, selection.value, !selection.zoom, pushHistory);
+            else navigateToken(graph, selection.side, selection.value, selection.value != "all" && !selection.zoom, pushHistory);
+          };
+          $(document).off("zkb:spa:hashchange.dailyStats").on("zkb:spa:hashchange.dailyStats", function () {
+            if (ignoreDailyHashChange) {
+              ignoreDailyHashChange = false;
+              return;
+            }
+            if (/\/daily(?:\/|$)/.test(window.location.pathname) && document.querySelector(".daily-history-graph")) navigateHashState(false);
+          });
+          document.addEventListener("pointerdown", function (event) {
+            var target = event.target;
+            var handle = target && target.closest ? target.closest(".daily-range-handle") : null;
+            if (!handle || event.button !== 0) return;
+            var graph = handle.closest(".daily-history-graph");
+            var svg = handle.closest("svg");
+            if (!graph || !svg) return;
+            event.preventDefault();
+            event.stopPropagation();
+            var days = splitDays(graph.getAttribute("data-history-days"));
+            if (days.length == 0) return;
+            var handleName = handle.getAttribute("data-handle");
+            var padX = parseFloat(graph.getAttribute("data-pad-x") || "18");
+            var graphWidth = parseFloat(graph.getAttribute("data-graph-width") || "1164");
+            var viewWidth = parseFloat(graph.getAttribute("data-view-width") || "1200");
+            var leftShade = svg.querySelector(".daily-range-left-shade");
+            var rightShade = svg.querySelector(".daily-range-right-shade");
+            var leftHandle = svg.querySelector(".daily-range-left");
+            var rightHandle = svg.querySelector(".daily-range-right");
+            var leftVisual = svg.querySelector(".daily-range-left-visual");
+            var rightVisual = svg.querySelector(".daily-range-right-visual");
+            var rangeFill = svg.querySelector(".daily-range-fill");
+            var leftGuide = svg.querySelector(".daily-range-left-guide");
+            var rightGuide = svg.querySelector(".daily-range-right-guide");
+            var grips = svg.querySelectorAll(".daily-range-grip");
+            var startIdx = Math.max(0, days.indexOf(graph.getAttribute("data-range-start")));
+            var endIdx = Math.max(0, days.indexOf(graph.getAttribute("data-range-end")));
+            if (endIdx < startIdx) endIdx = startIdx;
+            var originalStartIdx = startIdx;
+            var originalEndIdx = endIdx;
+            var idxToX = function (idx) {
+              return days.length <= 1 ? (viewWidth / 2) : (padX + ((idx / (days.length - 1)) * graphWidth));
+            };
+            var clientToIdx = function (clientX) {
+              var rect = svg.getBoundingClientRect();
+              var x = ((clientX - rect.left) / rect.width) * viewWidth;
+              var idx = Math.round(((x - padX) / graphWidth) * (days.length - 1));
+              return Math.max(0, Math.min(days.length - 1, idx));
+            };
+            var render = function () {
+              var startX = idxToX(startIdx);
+              var endX = idxToX(endIdx);
+              graph.setAttribute("data-range-start", days[startIdx]);
+              graph.setAttribute("data-range-end", days[endIdx]);
+              setAttrs(leftShade, { width: startX });
+              setAttrs(rightShade, { x: endX, width: viewWidth - endX });
+              setAttrs(rangeFill, { x: startX, width: Math.max(1, endX - startX) });
+              setAttrs(leftHandle, { x: startX - 10 });
+              setAttrs(rightHandle, { x: endX - 10 });
+              setAttrs(leftVisual, { x: startX - 4 });
+              setAttrs(rightVisual, { x: endX - 4 });
+              setAttrs(leftGuide, { x1: startX, x2: startX });
+              setAttrs(rightGuide, { x1: endX, x2: endX });
+              setAttrs(grips[0], { x1: startX, x2: startX });
+              setAttrs(grips[1], { x1: endX, x2: endX });
+            };
+            var move = function (moveEvent) {
+              var idx = clientToIdx(moveEvent.clientX);
+              if (handleName == "left") {
+                startIdx = Math.min(idx, endIdx);
+              } else {
+                endIdx = Math.max(idx, startIdx);
+              }
+              render();
+            };
+            var up = function () {
+              document.removeEventListener("pointermove", move, true);
+              document.removeEventListener("pointerup", up, true);
+              if (startIdx == originalStartIdx && endIdx == originalEndIdx) return;
+              navigateRange(graph);
+            };
+            document.addEventListener("pointermove", move, true);
+            document.addEventListener("pointerup", up, true);
+          }, true);
+          document.addEventListener("click", function (event) {
+            var target = event.target;
+            var link = target && target.closest ? target.closest(".daily-range-link") : null;
+            if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            var graph = link.closest(".daily-history-graph");
+            if (!graph) return;
+            event.preventDefault();
+            navigateToken(graph, graph.getAttribute("data-current-side") || "kills", link.getAttribute("data-start") + ".." + link.getAttribute("data-end"));
+          }, true);
+          document.addEventListener("click", function (event) {
+            var target = event.target;
+            var link = target && target.closest ? target.closest(".daily-token-link") : null;
+            if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            var graph = link.closest(".daily-history-graph");
+            if (!graph) return;
+            event.preventDefault();
+            navigateToken(graph, graph.getAttribute("data-current-side") || "kills", link.getAttribute("data-token") || "all");
+          }, true);
+          document.addEventListener("click", function (event) {
+            var target = event.target;
+            var day = target && target.closest ? target.closest(".daily-day-hit") : null;
+            if (!day || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            var graph = day.closest(".daily-history-graph");
+            if (!graph) return;
+            event.preventDefault();
+            var svg = day.closest("svg");
+            var side = graph.getAttribute("data-current-side") || "kills";
+            if (svg) {
+              var rect = svg.getBoundingClientRect();
+              var viewHeight = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal.height : 190;
+              var y = ((event.clientY - rect.top) / rect.height) * viewHeight;
+              side = y > parseFloat(graph.getAttribute("data-band-mid") || "118") ? "losses" : "kills";
+            }
+            graph.setAttribute("data-current-side", side);
+            navigateDay(graph, side, day.getAttribute("data-day"));
+          }, true);
+          document.addEventListener("click", function (event) {
+            var target = event.target;
+            var button = target && target.closest ? target.closest(".daily-metric-toggle button") : null;
+            if (!button) return;
+            var graph = button.closest(".daily-history-graph");
+            if (!graph) return;
+            var metric = button.getAttribute("data-metric");
+            window.zkbDailyStatsMetric = metric;
+            graph.querySelectorAll(".daily-metric-layer").forEach(function (layer) {
+              layer.style.display = layer.getAttribute("data-metric") == metric ? "" : "none";
+            });
+            graph.querySelectorAll(".daily-metric-toggle button").forEach(function (item) {
+              item.classList.toggle("active", item == button);
+              item.classList.toggle("btn-primary", item == button);
+              item.classList.toggle("btn-secondary", item != button);
+            });
+            keepDailyUrl(graph, tokenToHash(selectionToken(graph), graph, graph.getAttribute("data-current-side") || "kills", false));
+          }, true);
+          document.addEventListener("click", function (event) {
+            var target = event.target;
+            var button = target && target.closest ? target.closest(".daily-side-toggle button") : null;
+            if (!button) return;
+            var graph = button.closest(".daily-history-graph");
+            if (!graph) return;
+            var side = button.getAttribute("data-side");
+            var days = splitDays(graph.getAttribute("data-history-days"));
+            var start = graph.getAttribute("data-range-start");
+            var end = graph.getAttribute("data-range-end");
+            var token = (graph.getAttribute("data-all-selected") == "1" && start == days[0] && end == days[days.length - 1]) ? "all" : (start + ".." + end);
+            var selected = document.querySelector("h4[data-daily-selected-day]");
+            if (selected) token = selected.getAttribute("data-daily-selected-day");
+            graph.setAttribute("data-current-side", side);
+            navigateToken(graph, side, token, true);
+          }, true);
+          setTimeout(function () {
+            if (window.location.hash) navigateHashState(false);
+          }, 1);
+        }
+  | <!--daily-part-history-end-->
+  - $sideName = $dailySide;
+  - $side = is_object($dailyStats[$sideName] ?? null) ? (array) $dailyStats[$sideName] : ($dailyStats[$sideName] ?? []);
+  - $summary = is_object($side['summary'] ?? null) ? (array) $side['summary'] : ($side['summary'] ?? []);
+  - $selectionLabel = $dailyAllSelected ? 'All' : (($dailySelectedStart ?? '') == ($dailySelectedEnd ?? '') ? ($dailySelectedStart ?? '') : (($dailySelectedStart ?? '') . ' to ' . ($dailySelectedEnd ?? '')));
+  | <!--daily-part-summary-start-->
+  h4.text-center(data-daily-selected-day=((($dailySelectedStart ?? '') == ($dailySelectedEnd ?? '') && !$dailyAllSelected) ? $dailySelectedStart : false))
+    span= $selectionLabel . ' '
+    if ($sideName == 'kills')
+      i.fas.fa-check.green(aria-hidden="true")
+    else
+      i.fas.fa-times.red(aria-hidden="true")
+    span= ' ' . ucfirst($sideName)
+  table.table.table-sm.table-striped.table-bordered
+    thead
+      tr
+        th.text-end Ships
+        th.text-end ISK
+        th.text-end Points
+    tbody
+      tr
+        td.text-end(format="format-int-once" raw=($summary['count'] ?? 0))= $formatIsk($summary['count'] ?? 0, true)
+        td.text-end(format="format-isk-once" raw=($summary['isk'] ?? 0))= $formatIsk($summary['isk'] ?? 0)
+        td.text-end(format="format-int-once" raw=($summary['points'] ?? 0))= $formatIsk($summary['points'] ?? 0, true)
+  | <!--daily-part-summary-end-->
+  | <!--daily-part-topvalues-start-->
+  - $topSet = array_slice((array) ($side['topValues'] ?? []), 0, 6);
+  - $topTitle = 'Most Valuable ' . ucfirst($sideName);
+  - $isEmbedded = true;
+  if (!empty($topSet))
+    .container(style="width: 100%")
+      .text-center
+        h4= $topTitle
+      .clearfix
+      .clearfix
+      .row
+        each $data in $topSet
+          if (is_array($data) && isset($data['victim']))
+            - $field = $data['victim'] ?? [];
+            - $killID = $data['killID'] ?? 0;
+            - $shipTypeID = $field['shipTypeID'] ?? 0;
+            - $shipName = $field['shipName'] ?? '';
+            - $totalValue = $data['zkb']['totalValue'] ?? 0;
+            .col-6.col-sm-4.col-lg-2.float-start(style="text-align: center; height: 220px;")
+              div(style="width: 100%; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;")
+                if ($killID > 0)
+                  a(href=('/kill/' . $killID . '/') rel="tooltip" title=('Detail for ' . $killID))= $shipName
+                else
+                  a(href=('/ship/' . $shipTypeID . '/'))= $shipName
+              if ($shipTypeID == 0)
+                img.eveimage.img-rounded(src=('//' . ($siteurl ?? '') . '/img/eve-question.png') style="height: 128px; width: 128px;" alt="" loading="lazy" decoding="async" fetchpriority="low")
+              else
+                a(href=('/kill/' . $killID . '/') rel="tooltip" title=('Detail for ' . $killID))
+                  span.shipImageSpan(data-l="128px" data-i="128" style="height: 128px; width: 128px; --size: 128px; --sizei: 128;")
+                    img.shipImageRender.eveimage.img-rounded(src=(($image_ship ?? $image_item ?? 'https://images.evetech.net/types/') . $shipTypeID . '/render?size=128') style="height: 128px; width: 128px;" alt=$shipName onerror="this.setAttribute('shipImageError', 'true')" loading="lazy" decoding="async" fetchpriority="low")
+                    if (strlen((string) ($field['pip'] ?? '')) > 0)
+                      img.pip(src=('/img/pips/' . $field['pip']) alt="" loading="lazy" decoding="async" fetchpriority="low")
+              br
+              h6(format="format-isk-once-i" raw=$totalValue)= $formatIsk($totalValue) . ' ISK'
+              span
+                if (strlen((string) ($field['characterName'] ?? '')) > 0)
+                  a.wrapplease(href=('/character/' . ($field['characterID'] ?? 0) . '/'))= $field['characterName'] ?? ''
+                else
+                  a.wrapplease(href=('/corporation/' . ($field['corporationID'] ?? 0) . '/'))= $field['corporationName'] ?? ''
+                br
+    .clearfix
+    br
+  | <!--daily-part-topvalues-end-->
+  | <!--daily-part-labels-start-->
+  h5 Labels
+  - $rows = $side['labels'] ?? [];
+  if (!empty($rows))
+    - $labelCharts = DailyStatsCharts::labelRadarCharts($rows);
+    if (!empty($labelCharts))
+      .row.row-cols-1.row-cols-md-2.row-cols-xl-3.g-3.mb-3
+        style.
+          .daily-label-radar svg { max-width: 360px; }
+          .daily-label-axis-label { font-size: 10px; fill: #ddd; }
+        each $chart in $labelCharts
+          .col
+            .daily-label-radar.h-100.p-2.text-center
+              .fw-bold.mb-1= $chart['title']
+              .small.mb-2
+                span(format="format-int-once" raw=$chart['totalCount'])= $formatIsk($chart['totalCount'], true)
+                span= ' / ' . $formatIsk($chart['totalIsk']) . ' ISK'
+              svg.w-100.h-auto.d-block.mx-auto(viewBox="0 0 300 300" role="img" aria-label=$chart['title'])
+                rect(x="0" y="0" width="300" height="300" fill="#111")
+                each $grid in $chart['grids']
+                  polygon(points=$grid fill="none" stroke="#333" stroke-width="1")
+                each $axis in $chart['axes']
+                  line(x1="150" y1="150" x2=$axis['x2'] y2=$axis['y2'] stroke="#444" stroke-width="1")
+                  text.daily-label-axis-label(x=$axis['labelX'] y=$axis['labelY'] text-anchor=$axis['anchor'])
+                    title= $axis['fullLabel'] . ': ' . number_format($axis['count']) . ' (' . number_format($axis['percent'], 1) . '%) / ' . $formatIsk($axis['isk']) . ' ISK'
+                    tspan(x=$axis['labelX'] dy="0")= strlen($axis['label']) > 12 ? substr($axis['label'], 0, 11) . '...' : $axis['label']
+                    tspan(x=$axis['labelX'] dy="11")= number_format($axis['count']) . ' / ' . number_format($axis['percent'], 1) . '%'
+                if (strlen((string) $chart['points']) > 0)
+                  polygon(points=$chart['points'] fill="rgba(91, 192, 222, 0.28)" stroke="#5bc0de" stroke-width="2")
+                  each $axis in $chart['axes']
+                    circle(cx=$axis['pointX'] cy=$axis['pointY'] r="3" fill="#5bc0de")
+                      title= $axis['fullLabel'] . ': ' . number_format($axis['count']) . ' (' . number_format($axis['percent'], 1) . '%) / ' . $formatIsk($axis['isk']) . ' ISK'
+  | <!--daily-part-labels-end-->

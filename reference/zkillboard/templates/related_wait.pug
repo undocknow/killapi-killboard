@@ -1,0 +1,31 @@
+extends base.pug
+
+block vars
+  - $pageTitle = 'Battle report generating...';
+
+block title
+  include components/title.pug
+
+block content
+  .row.related-status-wrap
+    .col-12.col-lg-10.col-xl-8
+      .related-status-card.related-status-card-wait
+        h2 Battle report generating
+        p Please wait a few moments while we build the report.
+        p.related-status-meta
+          | Refreshing automatically in 
+          strong#related-wait-seconds 3
+          | s.
+  script(type="text/javascript").
+    navbar = false;
+    var waitSeconds = 3;
+    var waitNode = document.getElementById("related-wait-seconds");
+    var relatedWaitInterval = setInterval(function () {
+      waitSeconds--;
+      if (waitNode && waitSeconds >= 0) waitNode.textContent = waitSeconds;
+    }, 1000);
+    var relatedWaitReload = setTimeout(function(){ location.reload(); }, 3000);
+    window.zkbPageCleanup = function () {
+      clearInterval(relatedWaitInterval);
+      clearTimeout(relatedWaitReload);
+    };

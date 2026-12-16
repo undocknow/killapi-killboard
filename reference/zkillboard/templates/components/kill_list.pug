@@ -1,0 +1,20 @@
+- $killListComplete = in_array($pageType ?? '', ['war', 'campaign', 'related']) || !empty($killListHideDate);
+- $txtLength = 60;
+- $titleLower = strtolower((string) ($killListTitle ?? ''));
+- $isTeamAKills = $titleLower == 'team a losses';
+- $isTeamBKills = $titleLower == 'team b losses';
+- $shellClass = 'kill-list-shell' . ($isTeamAKills ? ' kill-list-shell-a' : ($isTeamBKills ? ' kill-list-shell-b' : ''));
+div(class=$shellClass)
+  .kill-list-header
+    h2.h3.kill-list-title= $killListTitle ?? ''
+    include pager.pug
+  #killlist.kill-list.table.table-sm.mb-0(role="table" aria-label=($killListTitle ?? 'Killmails'))
+    include kill_list_columns.pug
+    #killmailstobdy(role="rowgroup" aria-live="polite" aria-atomic="false" aria-busy=(count($killList ?? []) == 0 && !$killListComplete ? 'true' : 'false') data-no-row-prune=($killListComplete ? '1' : '0') data-zkb-attacker-ids=implode(',', $killListAttackerIDs ?? []))
+      if (count($killList ?? []) == 0)
+        #kms_loading(role="row")
+          div(role="cell" aria-colspan="7")
+            em= $killListComplete ? 'No kills found.' : 'loading'
+      else
+        include kill_list_row_small.pug
+  include pager.pug

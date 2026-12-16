@@ -1,8 +1,11 @@
 import type {
   EntityKind,
   EntitySide,
+  EsiKillListResponse,
+  EsiKillmail,
   KillDetail,
   KillListResponse,
+  RelatedResponse,
   SearchResponse,
   Top10Response,
 } from './types';
@@ -71,6 +74,30 @@ export function fetchTop10(): Promise<Top10Response> {
 
 export function fetchKill(id: string): Promise<KillDetail> {
   return api<KillDetail>(`/api/killmails/${id}`);
+}
+
+export function fetchRelated(systemId: number, relatedTime: string): Promise<RelatedResponse> {
+  return api<RelatedResponse>(`/api/related/${systemId}/${relatedTime}/`);
+}
+
+export async function fetchBattleKillmails(systemId: number, from: string, to: string): Promise<EsiKillmail[]> {
+  const kills = new Map<number, EsiKillmail>();
+  let after: number | undefined;
+  const seenCursors = new Set<number>();
+  do {
+    const response = await api<EsiKillListResponse>('/api/killmails/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to, system_ids: [systemId], limit: 100, after }),
+    });
+    for (const kill of response.data) kills.set(kill.killmail_id, kill);
+    const cursor = response.pagination.cursor;
+    after = cursor ?? undefined;
+    if (cursor !== null && seenCursors.has(cursor)) break;
+    if (cursor !== null) seenCursors.add(cursor);
+    if (!response.pagination.hasMore) break;
+  } while (after !== undefined);
+  return [...kills.values()];
 }
 
 export function fetchEsi(id: string): Promise<Record<string, unknown>> {

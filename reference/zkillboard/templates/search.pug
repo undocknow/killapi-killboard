@@ -1,0 +1,49 @@
+extends base.pug
+
+block vars
+  - $pageTitle = 'Search';
+
+block title
+  include components/title.pug
+
+block content
+  if (empty($data))
+    .alert.alert-info
+      | No Character/Corp/Alliance by that name could be found! 
+      p Please search again with the search box at the top
+  if (!empty($data))
+    h2 Results
+    - $lastType = '';
+    - $imageSize = 64;
+    .container
+      each $field in $data
+        if (($field['type'] ?? '') != $lastType)
+          .clearfix
+          h3= ucfirst((string) ($field['type'] ?? '')) . 's'
+          - $lastType = $field['type'] ?? '';
+        - $fieldType = $field['type'] ?? '';
+        - $fieldID = (int) ($field['id'] ?? 0);
+        - $fieldName = $field['name'] ?? '';
+        - $fieldNameHtml = htmlspecialchars((string) $fieldName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        - $fieldMatchHtml = htmlspecialchars((string) ($search ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        if ($fieldMatchHtml != '')
+          - $fieldNameHtml = preg_replace('/(' . preg_quote($fieldMatchHtml, '/') . ')/i', '<strong>$1</strong>', $fieldNameHtml);
+        - $fieldURL = '/' . $fieldType . '/' . $fieldID . '/';
+        - $imageURL = $field['image'] ?? '';
+        - $imageOnError = '';
+        if ($fieldType == 'ship')
+          - $imageURL = ($image_ship ?? $image_item ?? 'https://images.evetech.net/types/') . $fieldID . '/render?size=' . $imageSize;
+          - $imageOnError = "this.setAttribute('shipImageError', 'true')";
+        else if ($fieldType == 'item')
+          - $imageOnError = "this.onerror=function(){this.removeAttribute('onerror'); this.src='/img/icons/" . $fieldID . "_64.png';}; this.src='" . ($image_item ?? 'https://images.evetech.net/types/') . $fieldID . "/bp?size=" . $imageSize . "';";
+        .float-start(style="margin-bottom: 0.5em; width: 250px;")
+          a.d-inline-flex.align-items-center(href=$fieldURL style="gap: 0.5em; max-width: 100%;")
+            if (!empty($imageURL))
+              if ($fieldType == 'ship')
+                span.shipImageSpan(data-l=($imageSize . 'px') data-i=$imageSize style=('height: ' . $imageSize . 'px; width: ' . $imageSize . 'px; --size: ' . $imageSize . 'px; --sizei: ' . $imageSize . '; flex: 0 0 auto;'))
+                  img.shipImageRender.eveimage.img-rounded(src=$imageURL style=('height: ' . $imageSize . 'px; width: ' . $imageSize . 'px;') alt=$fieldName onerror=$imageOnError loading="lazy" decoding="async" fetchpriority="low")
+                  if (strlen((string) ($field['pip'] ?? '')) > 0)
+                    img.pip(src=('/img/pips/' . $field['pip']) alt="" loading="lazy" decoding="async" fetchpriority="low")
+              else
+                img.eveimage.img-rounded(src=$imageURL style=('height: ' . $imageSize . 'px; width: ' . $imageSize . 'px; flex: 0 0 auto;') alt=$fieldName onerror=$imageOnError loading="lazy" decoding="async" fetchpriority="low")
+            span(style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;")!= $fieldNameHtml

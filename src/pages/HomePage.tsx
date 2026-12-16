@@ -1,147 +1,160 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ChevronRight, RefreshCw } from 'lucide-react';
+import { MapPin, Search } from 'lucide-react';
 import { fetchKills, fetchTop10 } from '../api';
-import { characterImage, entityImage, formatIsk, formatNumber, shipRender } from '../format';
+import { characterImage, entityImage, formatIsk, formatNumber, shipImage, shipRender } from '../format';
 import type { KillSummary, Top10Response, TopKill } from '../types';
 import { KillsTable } from '../components/KillsTable';
-import { LiveStream } from '../components/LiveStream';
+import { useEntityNames, type NameMap } from '../entityNames';
 
 const filters = [
-  ['all', 'All'], ['solo', 'Solo'], ['npc', 'NPC'], ['big', 'Big ISK'],
-  ['highsec', 'High'], ['lowsec', 'Low'], ['nullsec', 'Null'], ['wspace', 'W-Space'],
+  ['all', 'All'], ['highsec', 'High'], ['lowsec', 'Low'], ['nullsec', 'Null'], ['wspace', 'W-Space'],
+  ['pochven', 'Pochven'], ['abyssal', 'Abyssal'], ['solo', 'Solo'], ['npc', 'NPC'],
+  ['5b', '+5b'], ['10b', '+10b'], ['t1', 'T1'], ['t2', 'T2'], ['t3', 'T3'],
 ];
 
 type ValuableTab = 'kills' | 'ships' | 'structures';
+type RankKind = 'character' | 'corporation' | 'alliance' | 'faction' | 'ship' | 'system' | 'region';
 
-interface RankEntry {
-  id: number;
-  name: string;
-  count: number;
-  image?: string;
-  href: string;
-}
+const homeTopBoxes: Array<{ title: string; kind: RankKind; limit: number }> = [
+  { title: 'Top Characters', kind: 'character', limit: 10 },
+  { title: 'Top Corporations', kind: 'corporation', limit: 10 },
+  { title: 'Top Alliances', kind: 'alliance', limit: 10 },
+  { title: 'Top Factions', kind: 'faction', limit: 6 },
+  { title: 'Top Ships', kind: 'ship', limit: 10 },
+  { title: 'Top Systems', kind: 'system', limit: 10 },
+  { title: 'Top Regions', kind: 'region', limit: 10 },
+];
 
-function rankKills(kills: KillSummary[], kind: 'character' | 'corporation'): RankEntry[] {
+interface RankEntry { id: number; name: string; count: number; image?: string; href: string; }
+
+function rankKills(kills: KillSummary[], kind: RankKind, names: NameMap, limit: number): RankEntry[] {
   const entries = new Map<number, RankEntry>();
   for (const kill of kills) {
-    const id = kind === 'character' ? kill.victim_character_id : kill.victim_corporation_id;
+    const id = kind === 'character' ? kill.victim_character_id
+      : kind === 'corporation' ? kill.victim_corporation_id
+        : kind === 'alliance' ? kill.victim_alliance_id
+          : kind === 'faction' ? kill.victim_faction_id
+            : kind === 'ship' ? kill.ship_type_id
+              : kind === 'system' ? kill.solar_system_id : kill.region_id;
     if (!id) continue;
-    const name = kind === 'character'
-      ? kill.victim_character_name || `Character ${id}`
-      : kill.victim_corporation_name || `Corporation ${id}`;
-    const current = entries.get(id) || {
-      id,
-      name,
-      count: 0,
-      image: kind === 'character' ? characterImage(id, 32) : entityImage(kind, id, 32),
-      href: `/entity/${kind}/${id}`,
-    };
-    current.count += 1;
-    entries.set(id, current);
+    const fallback = kind === 'character' ? `Character ${id}` : kind === 'corporation' ? `Corporation ${id}` : kind === 'alliance' ? `Alliance ${id}` : kind === 'faction' ? `Faction ${id}` : kind === 'ship' ? `Ship ${id}` : kind === 'system' ? `System ${id}` : `Region ${id}`;
+    const name = names[id] || (kind === 'character' ? kill.victim_character_name : kind === 'corporation' ? kill.victim_corporation_name : kind === 'alliance' ? kill.victim_alliance_name : kind === 'ship' ? kill.ship_name : kind === 'system' ? kill.solar_system_name : kind === 'region' ? kill.region_name : null) || fallback;
+    const image = kind === 'character' ? characterImage(id, 32) : kind === 'corporation' ? entityImage('corporation', id, 32) : kind === 'alliance' ? entityImage('alliance', id, 32) : kind === 'ship' ? shipImage(id, 32) : undefined;
+    const href = kind === 'character' || kind === 'corporation' || kind === 'alliance' ? `/entity/${kind}/${id}` : kind === 'ship' ? `/kills?ship_type_id=${id}` : kind === 'system' ? `/entity/system/${id}` : kind === 'region' ? `/kills?region_id=${id}` : `/kills?faction_id=${id}`;
+    const current = entries.get(id);
+    if (current) current.count += 1;
+    else entries.set(id, { id, name, count: 1, image, href });
   }
-  return [...entries.values()].sort((a, b) => b.count - a.count || a.id - b.id).slice(0, 8);
+  return [...entries.values()].sort((a, b) => b.count - a.count || a.id - b.id).slice(0, limit);
 }
 
 function TopRankCard({ title, entries }: { title: string; entries: RankEntry[] }) {
+  if (!entries.length) return null;
   return (
-    <section className="panel rank-card">
+    <section className="top-box glass-panel">
       <h2>{title}</h2>
-      <div className="rank-list">
-        {entries.length ? entries.map((entry, index) => (
-          <Link className="rank-entry" to={entry.href} key={entry.id}>
-            <span className="rank-index">{index + 1}</span>
-            {entry.image && <img src={entry.image} alt="" loading="lazy" />}
-            <span className="rank-name">{entry.name}</span>
-            <span className="rank-count">{entry.count}</span>
-          </Link>
-        )) : <div className="rank-empty">No kills found</div>}
-      </div>
+      <div className="top-box-entries">{entries.map((entry, index) => <Link className="top-box-entry" to={entry.href} key={entry.id}><span className="top-rank">{index + 1}</span><span className="top-image">{entry.image ? <img src={entry.image} alt={entry.name} width="24" height="24" loading="lazy" /> : <MapPin size={13} />}</span><span className="top-name">{entry.name}</span><span className="top-count">{formatNumber(entry.count)}</span></Link>)}</div>
     </section>
   );
 }
 
-function ValuableCard({ kill, summary }: { kill: TopKill; summary?: KillSummary }) {
-  const name = summary?.ship_name || kill.victimName || `Ship ${kill.shipID}`;
-  const victim = summary?.victim_character_name || kill.victimName || `Ship ${kill.shipID}`;
-  const corporation = summary?.victim_corporation_name || (summary?.victim_corporation_id ? `Corporation ${summary.victim_corporation_id}` : '');
+function ValuableCard({ kill, summary, names }: { kill: TopKill; summary?: KillSummary; names: NameMap }) {
+  const name = names[kill.shipID] || summary?.ship_name || kill.victimName || `Ship ${kill.shipID}`;
+  const victim = summary && summary.victim_character_id ? names[summary.victim_character_id] || summary.victim_character_name || kill.victimName || `Ship ${kill.shipID}` : kill.victimName || `Ship ${kill.shipID}`;
+  const corporation = summary?.victim_corporation_id ? names[summary.victim_corporation_id] || summary.victim_corporation_name || `Corporation ${summary.victim_corporation_id}` : '';
   return (
     <Link className="valuable-card" to={`/killmail/${kill.killID}`}>
-      <img src={shipRender(kill.shipID, 256)} alt={name} loading="lazy" />
-      <span className="valuable-value">{formatIsk(kill.value)}</span>
-      <span className="valuable-caption"><strong>{name}</strong><small>{victim}</small>{corporation && <small>{corporation}</small>}</span>
+      {shipRender(kill.shipID, 256) && <img className="valuable-ship" src={shipRender(kill.shipID, 256)} alt={name} width="256" height="256" loading="lazy" />}
+      <span className="valuable-shade" />
+      <span className="valuable-isk">{formatIsk(kill.value).replace(/ ISK$/, '')}</span>
+      <span className="valuable-labels"><strong>{name}</strong><span>{victim}</span>{corporation && <span>{corporation}</span>}</span>
     </Link>
   );
+}
+
+function dayLabel(value: string): string {
+  const date = new Date(value);
+  const day = date.getUTCDate();
+  const suffix = day % 10 === 1 && day % 100 !== 11 ? 'st' : day % 10 === 2 && day % 100 !== 12 ? 'nd' : day % 10 === 3 && day % 100 !== 13 ? 'rd' : 'th';
+  return `${day}${suffix} ${date.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })}`;
 }
 
 export function HomePage() {
   const [filter, setFilter] = useState('all');
   const [limit, setLimit] = useState(50);
   const [valuableTab, setValuableTab] = useState<ValuableTab>('kills');
+  const [showFilters, setShowFilters] = useState(false);
   const [kills, setKills] = useState<KillSummary[]>([]);
   const [top, setTop] = useState<Top10Response | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [cursor, setCursor] = useState<string | undefined>();
+  const [cursorHistory, setCursorHistory] = useState<string[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     const [killsResult, topResult] = await Promise.allSettled([
-      fetchKills({ limit, type: filter === 'all' ? undefined : filter }),
+      fetchKills({ limit, before: cursor, type: filter === 'all' ? undefined : filter }),
       fetchTop10(),
     ]);
-    if (killsResult.status === 'fulfilled') setKills(killsResult.value.data);
-    else setError(killsResult.reason instanceof Error ? killsResult.reason.message : String(killsResult.reason));
+    if (killsResult.status === 'fulfilled') {
+      setKills(killsResult.value.data);
+      setNextCursor(killsResult.value.pagination.cursor ? String(killsResult.value.pagination.cursor) : null);
+      setHasMore(killsResult.value.pagination.hasMore);
+    } else setError(killsResult.reason instanceof Error ? killsResult.reason.message : String(killsResult.reason));
     if (topResult.status === 'fulfilled') setTop(topResult.value);
     setLoading(false);
-  }, [filter, limit]);
+  }, [filter, limit, cursor]);
 
   useEffect(() => { void load(); }, [load]);
 
   const structureIds = useMemo(() => new Set(kills.filter((kill) => /structure|citadel|fortizar|raitaru|azbel|ath/i.test(kill.ship_group_name || '')).map((kill) => kill.ship_type_id)), [kills]);
-  const topCharacters = useMemo(() => rankKills(kills, 'character'), [kills]);
-  const topCorporations = useMemo(() => rankKills(kills, 'corporation'), [kills]);
+  const nameIds = useMemo(() => [
+    ...kills.flatMap((kill) => [kill.victim_character_id, kill.victim_corporation_id, kill.victim_alliance_id, kill.victim_faction_id, kill.ship_type_id, kill.solar_system_id, kill.region_id]),
+    ...(top?.topValue || []).map((kill) => kill.shipID),
+  ], [kills, top]);
+  const names = useEntityNames(nameIds);
+  const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: rankKills(kills, box.kind, names, box.limit) })), [kills, names]);
   const valuable = top?.topValue || [];
-  const visibleValuable = valuableTab === 'kills'
-    ? valuable
-    : valuable.filter((kill) => valuableTab === 'ships' ? !structureIds.has(kill.shipID) : structureIds.has(kill.shipID));
+  const visibleValuable = valuableTab === 'kills' ? valuable : valuable.filter((kill) => valuableTab === 'ships' ? !structureIds.has(kill.shipID) : structureIds.has(kill.shipID));
+  const dayHeading = kills[0] ? (kills[0].killmail_time.slice(0, 10) === new Date().toISOString().slice(0, 10) ? `Today (${dayLabel(kills[0].killmail_time)})` : dayLabel(kills[0].killmail_time)) : 'Latest';
+
+  const changeFilter = (value: string) => { setFilter(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
+  const changeLimit = (value: number) => { setLimit(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
+  const nextPage = () => { if (!hasMore || !nextCursor) return; setCursorHistory((previous) => [...previous, cursor || '']); setCursor(nextCursor); setPage((value) => value + 1); };
+  const previousPage = () => { const previous = cursorHistory[cursorHistory.length - 1]; if (previous === undefined) return; setCursorHistory((history) => history.slice(0, -1)); setCursor(previous || undefined); setPage((value) => Math.max(1, value - 1)); };
+  const pager = <nav className="kill-pager" aria-label="Kill list pages"><button type="button" aria-label="Previous page" disabled={!cursorHistory.length} onClick={previousPage}>‹</button><span className="kill-page-number active">{page}</span><button type="button" aria-label="Next page" disabled={!hasMore || !nextCursor} onClick={nextPage}>›</button></nav>;
 
   return (
-    <div className="home-page">
+    <div className="home-page homepage">
       <h1 className="sr-only">WinterCo Killboard — EVE Online Killboard</h1>
-      <section className="panel valuable-panel">
+      <section className="valuable glass-panel" id="most-valuable">
         <div className="valuable-tabs" role="tablist" aria-label="Most valuable kills">
-          {(['kills', 'ships', 'structures'] as ValuableTab[]).map((tab) => (
-            <button key={tab} type="button" role="tab" aria-selected={valuableTab === tab} className={valuableTab === tab ? 'active' : ''} onClick={() => setValuableTab(tab)}>
-              {tab === 'kills' ? 'Most Valuable Kills' : tab === 'ships' ? 'Most Valuable Ships' : 'Most Valuable Structures'}
-            </button>
-          ))}
+          {(['kills', 'ships', 'structures'] as ValuableTab[]).map((tab) => <button key={tab} type="button" role="tab" aria-selected={valuableTab === tab} className={`valuable-tab${valuableTab === tab ? ' active' : ''}`} onClick={() => setValuableTab(tab)}><span className="tab-long">Most Valuable {tab === 'kills' ? 'Kills' : tab === 'ships' ? 'Ships' : 'Structures'}</span><span className="tab-short">{tab === 'kills' ? 'Kills' : tab === 'ships' ? 'Ships' : 'Structures'}</span></button>)}
         </div>
-        <div className="valuable-grid" role="tabpanel">
-          {visibleValuable.length ? visibleValuable.slice(0, 7).map((kill) => <ValuableCard key={kill.killID} kill={kill} summary={kills.find((item) => item.killmail_id === kill.killID)} />) : <p className="valuable-empty">Nothing in this window.</p>}
+        <div id="valuable-panel" role="tabpanel">
+          {visibleValuable.length ? <div className="valuable-grid">{visibleValuable.slice(0, 8).map((kill) => <ValuableCard key={kill.killID} kill={kill} summary={kills.find((item) => item.killmail_id === kill.killID)} names={names} />)}</div> : <p className="valuable-empty">Nothing in the last 7d</p>}
         </div>
       </section>
-
-      <div className="home-content">
-        <aside className="rank-column">
-          <TopRankCard title="Top characters" entries={topCharacters} />
-          <TopRankCard title="Top corporations" entries={topCorporations} />
-          <LiveStream />
-        </aside>
-        <section className="panel kills-panel">
-          <div className="feed-toolbar">
-            <div className="feed-limit" aria-label="Kills per page">
-              {[10, 25, 50, 100].map((value) => <button type="button" className={limit === value ? 'active' : ''} aria-pressed={limit === value} onClick={() => setLimit(value)} key={value}>{value}</button>)}
+      <div className="home-grid">
+        <div className="home-kills">
+          <section className="kill-list" id="kill-list">
+            <div className="kill-toolbar">
+              <div className="kill-toolbar-left"><div className="kill-limits" aria-label="Kills per page">{[10, 25, 50, 100].map((value) => <button type="button" className={`kill-limit${limit === value ? ' active' : ''}`} aria-pressed={limit === value} onClick={() => changeLimit(value)} key={value}>{value}</button>)}</div><button type="button" className="kill-filter-trigger" aria-label="Show kill list filters" aria-expanded={showFilters} title="Filter killlist" onClick={() => setShowFilters((value) => !value)}><Search size={14} /></button></div>
+              <div className="kill-day-heading">{dayHeading}</div>
+              {pager}
             </div>
-            <button className="icon-button" type="button" onClick={() => void load()} aria-label="Refresh kills"><RefreshCw size={14} /></button>
-            <span className="feed-date">Latest</span>
-          </div>
-          <div className="filter-tabs" role="tablist" aria-label="Kill filters">
-            {filters.map(([value, label]) => <button type="button" role="tab" aria-selected={filter === value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)} key={value}>{label}</button>)}
-          </div>
-          <KillsTable kills={kills} loading={loading} error={error} compact />
-          <div className="panel-footer"><Link className="text-link" to="/kills">Advanced Search <ChevronRight size={14} /></Link><span className="muted">Showing {formatNumber(kills.length)} records</span><Link className="text-link" to="/kills?type=big">Big ISK <ArrowUpRight size={13} /></Link></div>
-        </section>
+            <div className="kill-filter-panel" hidden={!showFilters}><div className="kill-filter-options">{filters.map(([value, label]) => <button type="button" aria-pressed={filter === value} onClick={() => changeFilter(value)} key={value}>{label}</button>)}</div></div>
+            <KillsTable kills={kills} loading={loading} error={error} compact />
+            {kills.length > 0 && <div className="kill-bottom-pager">{pager}</div>}
+          </section>
+        </div>
+        <aside className="home-top-list" aria-label="Top pilots and places">{topBoxes.map((box) => <TopRankCard key={box.kind} title={box.title} entries={box.entries} />)}</aside>
       </div>
     </div>
   );

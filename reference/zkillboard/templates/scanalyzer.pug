@@ -1,0 +1,102 @@
+extends base.pug
+
+block vars
+  - $pageTitle = 'ScanAlyzer';
+
+block title
+  include components/title.pug
+
+block content
+  .c-ontentrequiredlogin.content
+    h1
+      span.scanalyzer &#128924;
+      |  ScanAlyzer 
+      small get information on local or d-scan
+    .row
+      #scan-input-column.col-12.col-lg-2(style="padding-right: 0px;")
+        fieldset
+          .d-flex.align-items-center.justify-content-between.py-1
+            label.form-label.mb-0(for="scaninput") Scan input
+            #clipinput
+              span#clip
+                button#clippy.btn.btn-sm.btn-info(type="button" disabled) &#128203; Paste
+          textarea#scaninput(rows="25" style="width: 100%")
+        br
+        | Inspired by 
+        a(href="http://eve-plh.com/#/home" target="_blank" rel="noopener noreferrer") PLH
+        | .
+      #scan-results-column.col-12.col-lg-10(style="padding-left: 5px;")
+        fieldset
+          legend#resultslegend.d-flex.align-items-center
+            button#scaninputtoggle.btn.btn-sm.btn-secondary.fw-bold.me-2(type="button" aria-controls="scan-input-column" aria-expanded="true" aria-label="Hide scan input" title="Hide scan input")
+              span#scaninputtoggleicon(aria-hidden="true") &#9664; Input
+            span#clipresults.me-2
+            | Results 
+            small#resultcounts
+            small#status.ms-2(role="status" aria-live="polite")
+          #scan-playergroups-col.upperentities.overflow-auto(tabindex="0" role="region" aria-label="Scanned groups")
+            #playergroups.entitygroup.flex-nowrap
+          #scanlayout
+            #scan-shipgroups-col
+              .upperentities
+                #shipgroups.entitygroup
+                .clearfix
+            div
+              #resultssection(style="display: none;")
+                #pilotentities
+                  table#resultstable.table.table-sm(style="background-color: #000;")
+                    thead
+                      tr
+                        th
+                          button#scanalyzerexpandall.btn.btn-link.btn-sm.p-0.me-1(type="button" aria-expanded="false" aria-label="Expand all rows" title="Expand all rows")
+                            i.fas.fa-caret-right(aria-hidden="true")
+                          | Name
+                        th
+                          span.visually-hidden Member image
+                        th Member
+                        th Recent Ships (90d)
+                        th Top Ships (1y)
+                        th Associates
+                        th Affiliates
+                        th.text-end
+                          span.green K
+                          |  / 
+                          span.red L
+                        th.text-end.text-nowrap
+                          span.red &#x26A0;
+                          |  / 
+                          span.green &#x2764;
+                        th.text-end.text-nowrap
+                          i.fas.fa-user
+                          i.fas.fa-user
+                          i.fas.fa-user
+                        th.text-end
+                          i.fas.fa-user
+                    tbody#results
+                  div
+                    small
+                      i
+                        | - the number below danger is their snuggly percentage
+                        br
+                        | - the number below Gang % (not solo kills) is the average fleet size (not everyone has this recorded, yet)
+                        br
+                        | - awox labels are from the last year
+                        br
+                        | - FC labels are inferred from the last year
+                        br
+                        | - bait labels: outside highsec and more than 0.1 AU from a gate, a PvP ship loss under 10M fitted value followed within 5 minutes by a killmail with 3+ attackers no more than 250 km from the loss that does not include the lost pilot; Low 4–6, Medium 7–11, High 12+ in the past year
+                        br
+                        | - cyno labels are fitted-module losses from the last year
+                        br
+                        | - ganker labels require at least 10 highsec ganks in the last year
+                        br
+                        | - BLOPS, LOGI, CAPITAL, SUPER, and TITAN labels are attacker ship appearances from the last 90 days; SUPER and TITAN also qualify for CAPITAL; ROOKIE means under 180 days old with more recent PvP losses than kills and no CAPITAL, SUPER, TITAN, CYNO, or BAIT label
+                        br
+                        | - collapsed rows show 5 ships and 2 associates/affiliates; expand a row to show up to 9 ships and all retained relationships
+                        br
+                        | - associates show scanned characters found in each pilot's retained top 50 co-attackers, requiring at least 3 shared PvP killmails in the past 90 days
+                        br
+                        | - affiliates show up to 25 alliances with at least 3 shared PvP killmails in the past 90 days, excluding the pilot's own alliance on each killmail
+
+block script
+  script(defer src=('/js/scanalyzer.js?v=' . ($currentTime ?? '')))

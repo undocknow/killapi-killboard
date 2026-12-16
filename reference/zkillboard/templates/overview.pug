@@ -1,0 +1,360 @@
+extends base.pug
+
+block vars
+  - $detailData = is_object($detail ?? null) ? (array) $detail : ($detail ?? []);
+  - $statisticsData = is_object($statistics ?? null) ? (array) $statistics : ($statistics ?? []);
+  - $extraData = is_object($extra ?? null) ? (array) $extra : ($extra ?? []);
+  - $pageType = $pageType ?? 'overview';
+  - $pageTitle = (!empty($pageType) && $pageType != 'overview') ? (($pageName ?? '') . ' | ' . ucfirst((string) $pageType) . ' | ' . ucfirst((string) ($key ?? ''))) : (($pageName ?? '') . ' | ' . ucfirst((string) ($key ?? '')));
+  - $rankText = !empty($detailData['ranks']['overallRank']) ? (': Ranked #' . number_format((float) $detailData['ranks']['overallRank'], 0) . ' with ') : ': ';
+  - $description = ($pageName ?? '') . $rankText . number_format((float) ($statisticsData['shipsDestroyed'] ?? 0), 0) . ' ships destroyed and ' . number_format((float) ($statisticsData['shipsLost'] ?? 0), 0) . ' ships lost.';
+  - $canonical = ($fullsiteurl ?? '') . '/' . ($key ?? '') . '/' . ($id ?? '') . '/';
+
+block title
+  include components/title.pug
+
+block content
+  h1.visually-hidden= $pageTitle
+  include components/info_top.pug
+  #overview-navbar.navbar.navbar-dark.navbar-expand
+    button.navbar-toggler.d-md-none(type="button" data-bs-toggle="collapse" data-bs-target="#overview-menu" aria-controls="overview-menu" aria-expanded="false" aria-label="Toggle navigation")
+      span.navbar-toggler-icon
+    #overview-menu.collapse.navbar-collapse.navbar-sub
+      ul.navbar-nav.me-auto
+        - $entitySearch = ['buttons' => ['togglefilters', 'week', 'rolling', 'attackers-and', 'either-and', 'victims-and', 'sort-date', 'sort-desc', 'page1', 'allinvolved']];
+        if ($key == 'label')
+          - $entitySearch['buttons'][] = 'label-' . $id;
+        else
+          - $entitySearch[in_array($key, ['system', 'constellation', 'region', 'location']) ? 'location' : 'neutrals'] = [['type' => $key . 'ID', 'id' => (string) $id]];
+        li.nav-item
+          a.nav-link(href=('/asearch/#' . rawurlencode(json_encode($entitySearch, JSON_UNESCAPED_SLASHES))) rel="tooltip" title="Open in Advanced Search" aria-label="Open in Advanced Search")
+            i.fas.fa-search.text-white(aria-hidden="true")
+        if (!empty($prevID))
+          li.nav-item.d-none.d-md-block
+            a.nav-link(href=('/' . ($key ?? '') . '/' . $prevID . '/')) &lt;
+        - $navItems = [['Overview','','overview'], ['Kills','kills/','kills'], ['Solo','solo/','solo'], ['Losses','losses/','losses']];
+        //- - if (!empty($showDailyStats)) $navItems[] = ['Dailies','daily/','daily'];
+        each $nav in $navItems
+          li.nav-item
+            a.nav-link(class=$isActive($nav[2], $pageType) href=('/' . ($key ?? '') . '/' . ($id ?? '') . '/' . $nav[1] . ($nav[1] ? ($YWMurl ?? '') : '')))= $nav[0]
+        if (($key ?? '') == 'character')
+          li.nav-item
+            a.nav-link(class=$isActive('Trophies', $pageType) href=('/' . ($key ?? '') . '/' . ($id ?? '') . '/trophies/')) Trophies
+        if (($key ?? '') == 'ship' && (int) ($detailData['categoryID'] ?? 0) == 6)
+          li.nav-item
+            a.nav-link(href=('/fits/' . ($id ?? '') . '/')) Fits
+        if (($key ?? '') == 'ship')
+          li.nav-item
+            a.nav-link(class=$isActive('Description', $pageType) href=('/item/' . ($id ?? '') . '/')) Description
+        li.nav-item.dropdown
+          button.nav-link.dropdown-toggle(type="button" data-bs-toggle="dropdown" aria-expanded="false") Top
+          ul.dropdown-menu
+            li
+              a.dropdown-item(class=$isActive('top', $pageType) href=('/' . ($key ?? '') . '/' . ($id ?? '') . '/top/')) Monthly Top
+            li
+              a.dropdown-item(class=$isActive('topalltime', $pageType) href=('/' . ($key ?? '') . '/' . ($id ?? '') . '/topalltime/')) All Time Top
+        li.nav-item
+          a.nav-link(class=$isActive('ranks', $pageType) href=('/' . ($key ?? '') . '/' . ($id ?? '') . '/ranks/')) Ranks
+        li.nav-item
+          a.nav-link(class=$isActive('stats', $pageType) href=('/' . ($key ?? '') . '/' . ($id ?? '') . '/stats/')) Stats
+        if (($key ?? '') == 'character')
+          li.nav-item
+            a.nav-link(class=$isActive('scanalyzer', $pageType) href=('/character/' . ($id ?? '') . '/scanalyzer/') aria-label="Scanalyzer" title="Scanalyzer")
+              span.scanalyzer(aria-hidden="true") &#128924;
+        if (!empty($extraData['hasSupers']))
+          li.nav-item
+            a.nav-link(class=$isActive('supers', $pageType) href=('/' . ($key ?? '') . '/' . ($id ?? '') . '/supers/')) Supers
+        if (in_array(($key ?? ''), ['corporation', 'alliance']))
+          li.nav-item
+            a.nav-link(class=$isActive('wars', $pageType) href=('/' . ($key ?? '') . '/' . ($id ?? '') . '/wars/')) Wars
+        if (($key ?? '') == 'alliance')
+          li.nav-item
+            a.nav-link(class=$isActive('corpstats', $pageType) href=('/' . ($key ?? '') . '/' . ($id ?? '') . '/corpstats/'))
+              svg.me-1.align-text-bottom(width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true" focusable="false")
+                path(d="M6 3.5A1.5 1.5 0 0 1 7.5 2h1A1.5 1.5 0 0 1 10 3.5v1A1.5 1.5 0 0 1 8.5 6v1H14a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0V8h-5v.5a.5.5 0 0 1-1 0V8h-5v.5a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 2 7h5.5V6A1.5 1.5 0 0 1 6 4.5zM8.5 5a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5zM0 11.5A1.5 1.5 0 0 1 1.5 10h1A1.5 1.5 0 0 1 4 11.5v1A1.5 1.5 0 0 1 2.5 14h-1A1.5 1.5 0 0 1 0 12.5zm1.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5zm4.5.5A1.5 1.5 0 0 1 7.5 10h1a1.5 1.5 0 0 1 1.5 1.5v1A1.5 1.5 0 0 1 8.5 14h-1A1.5 1.5 0 0 1 6 12.5zm1.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5zm4.5.5a1.5 1.5 0 0 1 1.5-1.5h1a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5zm1.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z")
+              | Corps
+        if (($key ?? '') == 'alliance' && !empty($hasSovereignty))
+          li.nav-item
+            a.nav-link(class=$isActive('sov', $pageType) href=('/' . ($key ?? '') . '/' . ($id ?? '') . '/sov/'))
+              svg.me-1.align-text-bottom(width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true" focusable="false")
+                path(d="M7.657 6.247c.11-.33.576-.33.686 0l.645 1.937a2.89 2.89 0 0 0 1.829 1.828l1.936.645c.33.11.33.576 0 .686l-1.937.645a2.89 2.89 0 0 0-1.828 1.829l-.645 1.936a.361.361 0 0 1-.686 0l-.645-1.937a2.89 2.89 0 0 0-1.828-1.828l-1.937-.645a.361.361 0 0 1 0-.686l1.937-.645a2.89 2.89 0 0 0 1.828-1.828zM3.794 1.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387A1.73 1.73 0 0 0 4.593 5.69l-.387 1.162a.217.217 0 0 1-.412 0L3.407 5.69A1.73 1.73 0 0 0 2.31 4.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387A1.73 1.73 0 0 0 3.407 2.31zM10.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732L9.1 2.137a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732z")
+              | Sov
+      ul.navbar-nav.ms-auto.d-none.d-md-flex
+        if (($key ?? '') == 'label' && ($id ?? '') == 'npc')
+          li.nav-item
+            a.nav-link(href="https://nkillboard.com/" target="_blank" rel="noopener noreferrer")
+              img.me-1.align-middle(src="https://i.ibb.co/m5fTDzxm/nkillboard.png" alt="" style="height:1em;width:1em;object-fit:contain;" loading="lazy" decoding="async")
+              | nKillboard
+        if (($key ?? '') == 'character')
+          li.nav-item.d-md-none.d-xl-block
+            a.nav-link(href="https://podmail.space" style="color:#fff;" target="_blank" rel="noopener noreferrer")
+              img(src="/img/podmail.png" alt="PodMail" style="height:16px;vertical-align:middle;margin-right:4px;" loading="lazy" decoding="async" fetchpriority="low")
+              | PodMail
+        li.nav-item.d-none.d-sm-block
+          if (in_array(($key ?? ''), ['character', 'corporation', 'alliance']))
+            li.nav-item
+              a.nav-link(href="/information/streambox/") StreamBox
+          if (($key ?? '') == 'character')
+            li.nav-item
+              a.nav-link(href=('https://evewho.com/character/' . ($id ?? '')) target="_blank" rel="noopener noreferrer") EVEWho
+          else if (($key ?? '') == 'corporation')
+            li.nav-item
+              a.nav-link(href=('https://evemaps.dotlan.net/corp/' . rawurlencode($pageName ?? '') . '/') target="_blank" rel="noopener noreferrer") DOTLAN
+            li.nav-item
+              a.nav-link(href=('https://evewho.com/corporation/' . ($id ?? '')) target="_blank" rel="noopener noreferrer") EVEWho
+          else if (($key ?? '') == 'alliance')
+            li.nav-item
+              a.nav-link(href=('https://evemaps.dotlan.net/alliance/' . rawurlencode($pageName ?? '') . '/') target="_blank" rel="noopener noreferrer") DOTLAN
+            li.nav-item
+              a.nav-link(href=('https://evewho.com/alliance/' . ($id ?? '')) target="_blank" rel="noopener noreferrer") EVEWho
+          else if (($key ?? '') == 'system')
+            if (($detailData['regionID'] ?? 0) == 10000070)
+              li.nav-item
+                a.nav-link(href="https://evemetro.com" target="_blank" rel="noopener noreferrer") Eve Metro
+            li.nav-item
+              a.nav-link(href=('https://evemaps.dotlan.net/system/' . rawurlencode($pageName ?? '') . '/') target="_blank" rel="noopener noreferrer") DOTLAN
+          else if (($key ?? '') == 'region')
+            if (($id ?? 0) == 10000070)
+              li.nav-item
+                a.nav-link(href="https://evemetro.com" target="_blank" rel="noopener noreferrer") Eve Metro
+            li.nav-item
+              a.nav-link(href=('https://evemaps.dotlan.net/region/' . rawurlencode($pageName ?? '') . '/') target="_blank" rel="noopener noreferrer") DOTLAN
+          if (!empty($nextID))
+            li.nav-item.d-none.d-md-block
+              a.nav-link(href=('/' . ($key ?? '') . '/' . $nextID . '/')) &gt;
+  br
+  .row.gx-0.gx-md-3
+    if (in_array($pageType, ['overview', 'kills', 'solo', 'losses']))
+      .col-lg-10.float-start.ps-md-0
+        #topset-isk
+        - $killListTitle = !empty($mixed) ? 'Recent Activity' : 'Kills';
+        - $killList = $kills ?? [];
+        - $mixed = 0;
+        - $numPages = $combinedPages ?? 0;
+        - $isEmbedded = true;
+        if ($pageType == 'kills')
+          - $topTitle = 'Most Valuable Kills - Last 7 Days'; $killListTitle = 'Kills'; $numPages = $killPages ?? 0; $killList = $kills ?? [];
+        else if ($pageType == 'solo')
+          - $topTitle = 'Most Valuable Solo Kills - Last 7 Days'; $killListTitle = 'Solo'; $numPages = $soloPages ?? 0; $killList = $solo ?? [];
+        else if ($pageType == 'losses')
+          - $topTitle = 'Most Valuable Losses - Last 7 Days'; $killListTitle = 'Losses'; $numPages = $lossPages ?? 0; $killList = $losses ?? [];
+        - $topSet = $topKills ?? [];
+        - $topTitle = 'Most Valuable Kills - Last 7 Days';
+        include components/big_top_list.pug
+        if (in_array($pageType, ['overview', 'losses']))
+          #topset-sponsored
+        .centered.publift.adrow.ad-xl-none#detailadrow(data-publift="home_incontent")
+        include components/kill_list.pug
+      .col-lg-2.float-start.p-0
+        .text-center
+          div(style="max-width: 100%;")
+            a#loginsideimage.btn.w-100.collapse(href="/ccpoauth2/" aria-label="Log in with EVE Online SSO")
+              img(src="/img/ssologin.png" alt="Log in with EVE Online SSO" style="width: 100%; max-width: 100%; margin-bottom: 1em;" loading="lazy" decoding="async" fetchpriority="low")
+        include components/activity.pug
+        #active-pvp-placeholder
+        #topset-characterID
+        #topset-corporationID
+        #topset-allianceID
+        #topset-factionID
+        #topset-shipTypeID
+        #topset-groupID
+        #topset-solarSystemID
+        #topset-locationID
+        if (count($topLists ?? []) > 0)
+          each $topSet in ($topLists ?? [])
+            - $topSet = is_object($topSet) ? (array) $topSet : $topSet;
+            include components/top_killer_list.pug
+    else if ($pageType == 'scanalyzer')
+      include components/character_scanalyzer.pug
+    else if ($pageType == 'trophies')
+      .centered.publift.adrow.ad-xl-none#detailadrow(data-publift="home_incontent")
+      include components/trophies.pug
+    else if ($pageType == 'api')
+      .centered.publift.adrow.ad-xl-none#detailadrow(data-publift="home_incontent")
+      include components/corp_list.pug
+    else if ($pageType == 'stats')
+      .centered.publift.adrow.ad-xl-none#detailadrow(data-publift="home_incontent")
+      include components/distribution_graphs.pug
+      include components/summary.pug
+      .clearfix
+      include components/history.pug
+    else if ($pageType == 'daily')
+      .centered.publift.adrow.ad-xl-none#detailadrow(data-publift="home_incontent")
+      include components/daily_stats.pug
+    else if ($pageType == 'ranks')
+      p
+        .text-center
+          a.btn.btn-info(href="/character/ranks/k/all/alltime/1/") See more Top Ranks here
+      include components/rank_list.pug
+    else if ($pageType == 'top')
+      .row.centered
+        a(href="./solo/") Solo Version
+      .alert.alert-info.text-center
+        | Looking for the months filter? Use 
+        a.alert-link(href="/asearch/") Advanced Search
+        | .
+      hr
+      - $topSet = $topKills ?? [];
+      - $topTitle = 'Most Valuable Kills - Month Selected';
+      - $isEmbedded = true;
+      include components/big_top_list.pug
+      hr
+      - $showImage = true;
+      include components/top_list.pug
+    else if ($pageType == 'topalltime')
+      .centered.publift.adrow.ad-xl-none#detailadrow(data-publift="home_incontent")
+      h4 Top All Time
+      - $topSet = $topKills ?? [];
+      - $topTitle = 'Most Valuable Kills - All Time';
+      - $isEmbedded = true;
+      include components/big_top_list.pug
+      hr
+      - $showImage = true;
+      include components/top_list.pug
+    else if ($pageType == 'corpstats')
+      .centered.publift.adrow.ad-xl-none#detailadrow(data-publift="home_incontent")
+      include components/corpstats.pug
+    else if ($pageType == 'sov')
+      .col-12.col-lg-6
+        .d-flex.align-items-baseline.justify-content-between.gap-3.mb-2
+          h2.mb-0
+            | Sovereignty
+            if (!empty($sovereigntyAvailable))
+              small.text-body-secondary.fw-normal= ' ' . number_format(count($sovereigntySystems ?? []), 0) . ' systems'
+          a.text-nowrap(href="/sovereignty/") Full Sovereignty Map
+        if (!empty($sovereigntyUpdatedAt))
+          p.text-body-secondary
+            | Last Updated:
+            time(datetime=gmdate('c', $sovereigntyUpdatedAt))= ' ' . gmdate('Y-m-d H:i', $sovereigntyUpdatedAt) . ' UTC'
+            | .
+        if (empty($sovereigntyAvailable))
+          .alert.alert-warning Sovereignty data is temporarily unavailable.
+        else if (empty($sovereigntySystems))
+          .alert.alert-secondary This alliance does not currently hold sovereignty over any systems.
+        else
+          .table-responsive
+            table.table.table-striped.table-hover.align-middle.datatable(data-order='[[0, "asc"], [1, "asc"], [2, "asc"]]' data-length-menu='[[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]]')
+              caption.visually-hidden Systems where this alliance holds sovereignty, ordered by region, constellation, and system.
+              thead
+                tr
+                  th.col-4(scope="col") Region
+                  th.col-4(scope="col") Constellation
+                  th.col-4(scope="col") System
+              tbody
+                each $system in $sovereigntySystems
+                  tr
+                    td
+                      a.d-inline-flex.align-items-center.gap-2(href=('/region/' . $system['regionID'] . '/'))
+                        img.rounded(src=('/img/nohus/regions/' . $system['regionID'] . '.png') width="32" height="32" alt="" loading="lazy" decoding="async")
+                        span= $system['regionName']
+                    td
+                      a.d-inline-flex.align-items-center.gap-2(href=('/constellation/' . $system['constellationID'] . '/'))
+                        img.rounded(src=('/img/nohus/constellations/' . $system['constellationID'] . '.png') width="32" height="32" alt="" loading="lazy" decoding="async")
+                        span= $system['constellationName']
+                    td
+                      .d-flex.align-items-center.gap-2
+                        a.d-inline-flex.align-items-center.gap-2(href=('/system/' . $system['solarSystemID'] . '/'))
+                          img.rounded(src=('/img/nohus/systems/' . $system['solarSystemID'] . '.png') width="32" height="32" alt="" loading="lazy" decoding="async")
+                          span.fw-semibold= $system['solarSystemName']
+                        span.fw-semibold(style=('color: ' . $secStatusColor($system['secStatus'])) aria-label=('Security status ' . number_format((float) $system['secStatus'], 1)))= number_format((float) $system['secStatus'], 1)
+      .col-12.col-lg-6
+        - $sovereigntyMapLabel = 'Map of sovereignty held by ' . ($pageName ?? 'this alliance');
+        include components/sovereignty_map.pug
+    else if ($pageType == 'supers')
+      .centered.publift.adrow.ad-xl-none#detailadrow(data-publift="home_incontent")
+      h3
+        | Intel - Supers 
+        small (Last 3 months)
+      - $fieldset = $extraData['supers']['titans'] ?? [];
+      include components/intel_table.pug
+      - $fieldset = $extraData['supers']['supercarriers'] ?? [];
+      include components/intel_table.pug
+      .clearfix
+    else if ($pageType == 'wars')
+      .col-12
+        .war-table-grid
+          each $row in ($extraData['wars'] ?? [])
+            - $row = is_object($row) ? (array) $row : $row;
+            section.war-section
+              header.war-section-header
+                h3= $row['name'] ?? ''
+                span= number_format(count($row['wars'] ?? []), 0)
+              - $wars = $row['wars'] ?? [];
+              include components/wars_table.pug
+
+block opengraph
+  meta(name="twitter:title" content=$pageTitle)
+  meta(name="twitter:card" content="summary")
+  meta(name="og:title" content=$pageTitle)
+  meta(name="og:url" content=(($fullsiteurl ?? '') . '/' . ($key ?? '') . '/' . ($id ?? '') . '/'))
+  meta(name="twitter:description" content=$description)
+  meta(name="og:description" content=$description)
+  if (($key ?? '') == 'character')
+    - $characterOpenGraphID = (int) ($id ?? 0);
+    - $characterImageOverrides = [2124677425 => '/img/fc-cow-moo.png'];
+    - $characterOpenGraphPath = $characterImageOverrides[$characterOpenGraphID] ?? '';
+    - $characterOpenGraphImage = $characterOpenGraphPath ? (($fullsiteurl ?? 'https://zkillboard.com') . $characterOpenGraphPath) : (($image_server ?? 'https://images.evetech.net/') . 'characters/' . $characterOpenGraphID . '/portrait?size=128');
+    meta(name="twitter:image" content=$characterOpenGraphImage)
+    meta(name="og:image" content=$characterOpenGraphImage)
+  else if (in_array(($key ?? ''), ['corporation', 'alliance']))
+    meta(name="twitter:image" content=(($image_server ?? 'https://images.evetech.net/') . ($key ?? '') . 's/' . ($id ?? '') . '/logo?size=128'))
+    meta(name="og:image" content=(($image_server ?? 'https://images.evetech.net/') . ($key ?? '') . 's/' . ($id ?? '') . '/logo?size=128'))
+  else if (($key ?? '') == 'system')
+    meta(name="twitter:image" content=('https://zkillboard.com/img/nohus/systems/' . ($id ?? '') . '.png'))
+    meta(name="og:image" content=('https://zkillboard.com/img/nohus/systems/' . ($id ?? '') . '.png'))
+  else if (($key ?? '') == 'ship')
+    meta(name="twitter:image" content=(($image_server ?? 'https://images.evetech.net/') . 'types/' . ($id ?? '') . '/render?size=64'))
+    meta(name="og:image" content=(($image_server ?? 'https://images.evetech.net/') . 'types/' . ($id ?? '') . '/render?size=64'))
+  else if (($key ?? '') == 'region')
+    meta(name="twitter:image" content=('https://zkillboard.com/img/nohus/regions/' . ($id ?? '') . '.png'))
+    meta(name="og:image" content=('https://zkillboard.com/img/nohus/regions/' . ($id ?? '') . '.png'))
+  else if (($key ?? '') == 'constellation')
+    meta(name="twitter:image" content=('https://zkillboard.com/img/nohus/constellations/' . ($id ?? '') . '.png'))
+    meta(name="og:image" content=('https://zkillboard.com/img/nohus/constellations/' . ($id ?? '') . '.png'))
+  else
+    meta(name="twitter:image" content=(($image_server ?? 'https://images.evetech.net/') . ($key ?? '') . 's/' . ($id ?? '') . '/render?size=128'))
+    meta(name="og:image" content=(($image_server ?? 'https://images.evetech.net/') . ($key ?? '') . 's/' . ($id ?? '') . '/render?size=128'))
+
+block script
+  script(defer type="text/javascript" src=('/js/overview.js?v=' . ($version ?? '')))
+  if (($pageType ?? '') == 'sov')
+    script(defer src=('/js/sovereignty-map.js?v=' . ($version ?? '')))
+  script(defer type="text/javascript").
+    const pageType = '#{($key ?? '')}';
+    const pageID = '#{($id ?? '')}';
+    function prepPage() {}
+    function removeCommas(val) {
+      return val.innerHTML.replace(',', '', 'g');
+    }
+
+block modal
+  if ((!empty($detailData['characterID']) && ($key ?? '') == 'character') || (!empty($detailData['corporationID']) && ($key ?? '') == 'corporation') || (!empty($detailData['allianceID']) && ($key ?? '') == 'alliance') || (!empty($detailData['shipTypeID']) && ($key ?? '') == 'ship') || (!empty($detailData['solarSystemID']) && ($key ?? '') == 'system') || (!empty($detailData['constellationID']) && ($key ?? '') == 'constellation') || (!empty($detailData['regionID']) && ($key ?? '') == 'region') || (!empty($detailData['locationID']) && !empty($detailData['typeID']) && ($key ?? '') == 'location'))
+    #largeImage.modal.fade(tabindex="-1" aria-labelledby="largeImageLabel" aria-hidden="true")
+      .modal-dialog.modal-dialog-centered.modal-lg
+        .modal-content
+          .modal-header
+            h5#largeImageLabel.modal-title= $pageName ?? ''
+            button.btn-close(type="button" data-bs-dismiss="modal" aria-label="Close")
+          .modal-body.text-center
+            if (($key ?? '') == 'character')
+              - $imageSize = 512;
+              - $imageStyle = 'max-width: min(90vw, 640px) !important; max-height: 75vh !important; width: auto !important; height: auto !important;';
+              - $field = $detailData;
+              include components/image_char.pug
+            else if (($key ?? '') == 'corporation')
+              img.eveimage.img-rounded.img-fluid(src=(($image_corporation ?? 'https://images.evetech.net/corporations/') . $detailData['corporationID'] . '/logo?size=512') style="max-height: 75vh;" width="512" height="512" alt=($detailData['corporationName'] ?? '') loading="lazy" decoding="async")
+            else if (($key ?? '') == 'alliance')
+              img.eveimage.img-rounded.img-fluid(src=(($image_alliance ?? 'https://images.evetech.net/alliances/') . $detailData['allianceID'] . '/logo?size=512') style="max-height: 75vh;" width="512" height="512" alt=($detailData['allianceName'] ?? '') loading="lazy" decoding="async")
+            else if (($key ?? '') == 'ship')
+              img.shipImageRender.eveimage.img-rounded.img-fluid(src=(($image_ship ?? 'https://images.evetech.net/types/') . $detailData['shipTypeID'] . '/render?size=512') style="max-height: 75vh;" width="512" height="512" alt=($detailData['shipName'] ?? '') onerror="this.setAttribute('shipImageError', 'true')" loading="lazy" decoding="async")
+            else if (($key ?? '') == 'system')
+              - $systemImage = $detailData['solarSystemID'] < 32000000 ? ('/img/nohus/systems/' . $detailData['solarSystemID'] . '.png') : '/img/empty_32.png';
+              img.eveimage.img-rounded.img-fluid(src=$systemImage style="max-height: 75vh;" width="512" height="512" alt=($detailData['solarSystemName'] ?? '') onerror=("this.removeAttribute('onerror'); this.src='" . ($image_item ?? 'https://images.evetech.net/types/') . ($detailData['sunTypeID'] ?? 0) . "/render?size=512';") loading="lazy" decoding="async")
+            else if (($key ?? '') == 'constellation')
+              img.eveimage.img-rounded.img-fluid(src=('/img/nohus/constellations/' . $detailData['constellationID'] . '.png') style="max-height: 75vh;" width="512" height="512" alt=($detailData['constellationName'] ?? '') loading="lazy" decoding="async")
+            else if (($key ?? '') == 'region')
+              img.eveimage.img-rounded.img-fluid(src=('/img/nohus/regions/' . $detailData['regionID'] . '.png') style="max-height: 75vh;" width="512" height="512" alt=($detailData['regionName'] ?? '') loading="lazy" decoding="async")
+            else if (($key ?? '') == 'location')
+              img.eveimage.img-rounded.img-fluid(src=(($image_item ?? 'https://images.evetech.net/types/') . $detailData['typeID'] . '/render?size=512') style="max-height: 75vh;" width="512" height="512" alt=($detailData['locationName'] ?? ($pageName ?? '')) onerror=("this.onerror=function(){this.removeAttribute('onerror'); this.src='/img/icons/" . $detailData['typeID'] . "_64.png';}; this.src='" . ($image_item ?? 'https://images.evetech.net/types/') . $detailData['typeID'] . "/icon?size=512';") loading="lazy" decoding="async")
+  if ($pageType == 'overview')
+    #activity-modal-placeholder

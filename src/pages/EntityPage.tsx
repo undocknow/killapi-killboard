@@ -1,10 +1,11 @@
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, fetchEntityKills } from '../api';
 import { entityImage } from '../format';
 import { KillsTable } from '../components/KillsTable';
 import { ErrorState } from '../components/PageState';
+import { useEntityNames } from '../entityNames';
 import type { EntityKind, EntitySide, KillListResponse, KillSummary } from '../types';
 
 const kinds: EntityKind[] = ['character', 'corporation', 'alliance', 'system'];
@@ -120,7 +121,9 @@ export function EntityPage() {
   };
 
   const kills = response?.data || [];
-  const entityName = kind && id ? firstEntityName(kills, kind, id) : null;
+  const nameIds = useMemo(() => kills.flatMap((kill) => [kill.victim_character_id, kill.victim_corporation_id, kill.victim_alliance_id, kill.solar_system_id]), [kills]);
+  const names = useEntityNames(nameIds);
+  const entityName = kind && id ? names[Number(id)] || firstEntityName(kills, kind, id) : null;
   const heading = entityName || (kind ? `${labels[kind]} ${id || rawId || 'unknown'}` : 'Unknown entity');
   const image = kind && kind !== 'system' && id ? entityImage(kind, Number(id), 128) : undefined;
   const nextCursor = response?.pagination?.hasMore && response.pagination.cursor !== null && response.pagination.cursor !== undefined
@@ -162,7 +165,7 @@ export function EntityPage() {
               </button>
             ))}
           </div>
-          <section className="tab-panel" id={`entity-panel-${side}`} role="tabpanel" aria-labelledby={`entity-tab-${side}`} aria-busy={loading} tabIndex={0}>
+          <section className="tab-panel kill-list" id={`entity-panel-${side}`} role="tabpanel" aria-labelledby={`entity-tab-${side}`} aria-busy={loading} tabIndex={0}>
             <KillsTable kills={kills} loading={loading} error={error} />
             {(before || nextCursor) && (
               <nav className="pagination" aria-label="Kill list pagination">

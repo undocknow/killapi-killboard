@@ -1,0 +1,14 @@
+extends base.pug
+
+block vars
+  - $pageTitle = 'Battle report generating...';
+
+block title
+  include components/title.pug
+
+block content
+  .row.related-status-wrap
+    .col-12.col-lg-10.col-xl-8
+      .related-status-card.related-status-card-busy
+        h2 Related report queue is busy
+        p Too many reports are being generated right now. Please try again in a minute.

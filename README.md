@@ -1,16 +1,16 @@
-# killapi-killboard
+# WinterCo Killboard
 
 一个为 killapi 定制的、纯前端 EVE Online killboard。参考 zKillboard 的密集击杀列表和 EVE-KILL/Shrike 的详情组织方式，但独立仓库、独立构建，不修改 killapi 后端。
 
 ## 功能
 
-- 首页：最新击杀、滚动小时 Top 10、实时事件。
+- 首页：最新击杀、滚动小时 Top 10、排行榜。
 - 击杀筛选：solo、NPC、高安、低安、00、虫洞、旗舰、角色、公司、联盟、星系、船型和船组。
-- 详情页：受害者、最后一击、攻击者、物品、装配、原始 ESI JSON、EFT。
+- 详情页：Battle report、受害者、最后一击、最高伤害、完整攻击者、物品、装配、原始 ESI JSON、EFT、外部工具菜单。
+- Battle report：相关击坠总览、推断队伍、参与者、船组/船型统计、伤害分摊、累计损失时间线、可筛选击坠 feed。
 - 实体页：角色、公司、联盟、星系的 kills/losses。
 - 宇宙搜索：星系、区域、船型、船组和物品。
-- 实时协议：Native SSE、EVE-KILL SSE、killmail.stream full/fast、RedisQ `/listen.php`、SocketKill Engine.IO HTTP polling。
-- API 设置：浏览器内修改 API Base URL，保存到 localStorage；无需把地址写进代码。
+- 实时协议适配器：Native SSE、EVE-KILL SSE、killmail.stream full/fast、RedisQ `/listen.php`、SocketKill Engine.IO HTTP polling。
 
 ## 技术
 
@@ -66,7 +66,7 @@ npx wrangler pages deploy dist --project-name killapi-killboard
 
 ### GitHub Actions
 
-`.github/workflows/deploy.yml` 在 `main` 推送时构建并部署。需要配置：
+`.github/workflows/deploy.yml` 在 `master` 推送时构建并部署。需要配置：
 
 - Secret `CLOUDFLARE_API_TOKEN`
 - Secret `CLOUDFLARE_ACCOUNT_ID`
@@ -83,6 +83,7 @@ Cloudflare API token 需要 Pages 部署权限；Workflow 使用官方 `cloudfla
 | 详情/原始 JSON/装配/EFT | `GET /api/killmails/{id}`, `/esi`, `/fitting`, `/eft` |
 | 宇宙搜索 | `GET /api/search?q=...` |
 | Top 10 | `GET /api/top10` |
+| Battle report | `GET /api/related/{systemID}/{time}/`，`POST /api/killmails/search` |
 | Native SSE | `GET /v1/stream` |
 | EVE-KILL SSE | `GET /api/feed/stream` |
 | killmail.stream | `GET /poll/{queueID}?stream=full|fast` |
@@ -95,9 +96,11 @@ Cloudflare API token 需要 Pages 部署权限；Workflow 使用官方 `cloudfla
 
 - `npm run typecheck`
 - `npm run build`
-- 在浏览器中检查总览、筛选、详情、实体、搜索、设置、实时协议和移动布局。
+- 在浏览器中检查总览、筛选、详情、Battle report、实体、搜索、实时协议和移动布局。
 - 部署到 Pages 后检查 `/killmail/{id}` 等深层链接是否返回 `index.html`。
 
 ## 数据说明
 
-killapi 的兼容 API 可能为未解析的实体名返回 `null`，未提供市场价格时返回 `0.01`。页面显示 ID 或 `Unknown`，不会虚构名称。`killmail` 原始 JSON 保留 ESI 结构；详情字段由 killapi 兼容层生成。
+killapi 的兼容 API 可能为未解析的实体名返回 `null`，未提供市场价格时返回 `0.01`。页面先显示 ID，再通过 ESI `POST /latest/universe/names/` 批量解析名称；失败批次会二分跳过非法 ID，并缓存到浏览器 `localStorage`，不会虚构名称。`killmail` 原始 JSON 保留 ESI 结构；详情字段由 killapi 兼容层生成。
+
+参考源码、构建样式和许可证见 `reference/`、`NOTICE` 与 `LICENSES/`。

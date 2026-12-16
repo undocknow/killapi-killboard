@@ -1,0 +1,12 @@
+# Reference and license notices
+
+WinterCo Killboard uses the layout and component conventions of these references:
+
+- **EVE-KILL/Shrike**: https://github.com/EVE-KILL/Shrike — MIT License. The full notice is in `LICENSES/UI-LICENSE.txt`.
+- **zKillboard**: https://github.com/zKillboard/zKillboard — AGPLv3. The full license is in `LICENSES/zKillboard-AGPL.md`.
+
+The space background is the public EVE-KILL background asset at:
+
+https://eve-kill.com/assets/3e4471eb13f1d914/backgrounds/bg1.webp
+
+Reference source snapshots live in `reference/ui/frontend/` and `reference/zkillboard/`; see `reference/SOURCES.md` for revisions. Reference markup and styles are adapted for a frontend-only React application. The API and brand name remain WinterCo Killboard.

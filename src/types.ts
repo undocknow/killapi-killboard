@@ -18,6 +18,7 @@ export interface KillSummary {
   victim_corporation_name: string | null;
   victim_alliance_id: number | null;
   victim_alliance_name: string | null;
+  victim_faction_id: number | null;
   final_blow_character_id: number | null;
   final_blow_character_name: string | null;
   final_blow_corporation_id: number | null;
@@ -153,3 +154,82 @@ export interface SearchResponse {
 
 export type EntityKind = 'character' | 'corporation' | 'alliance' | 'system';
 export type EntitySide = 'kills' | 'losses';
+
+export interface RelatedPerson {
+  shipTypeID: number | null;
+  characterID: number | null;
+  corporationID: number | null;
+  allianceID: number | null;
+  groupID: number | null;
+  isVictim: boolean;
+  finalBlow: boolean;
+  shipName: string | null;
+  groupName: string | null;
+  characterName: string | null;
+  corporationName: string | null;
+  allianceName: string | null;
+}
+
+export interface RelatedKill {
+  killID: number;
+  labels: string[];
+  zkb: {
+    hash: string;
+    totalValue: number;
+    attackerCount: number;
+    npc: boolean;
+    solo: boolean;
+    href?: string;
+  };
+  victim: RelatedPerson;
+  finalBlow: RelatedPerson | null;
+  involved: RelatedPerson[];
+}
+
+export interface RelatedTeam {
+  kills: Record<string, RelatedKill>;
+}
+
+export interface RelatedResponse {
+  summary: {
+    teamA: RelatedTeam;
+    teamB: RelatedTeam;
+    [key: string]: RelatedTeam | unknown;
+  };
+  systemID: number;
+  systemName: string | null;
+  regionName: string | null;
+  unixtime: number;
+  startTime: string;
+  endTime: string;
+}
+
+export interface EsiAttacker {
+  character_id?: number | null;
+  corporation_id?: number | null;
+  alliance_id?: number | null;
+  ship_type_id?: number | null;
+  damage_done?: number | null;
+  final_blow?: boolean;
+}
+
+export interface EsiVictim {
+  character_id?: number | null;
+  corporation_id?: number | null;
+  alliance_id?: number | null;
+  ship_type_id?: number | null;
+  damage_taken?: number | null;
+}
+
+export interface EsiKillmail {
+  killmail_id: number;
+  killmail_time: string;
+  solar_system_id: number;
+  victim: EsiVictim;
+  attackers: EsiAttacker[];
+}
+
+export interface EsiKillListResponse {
+  data: EsiKillmail[];
+  pagination: Pagination;
+}

@@ -1,0 +1,318 @@
+- $shortLength = 100;
+- $detailData = is_object($detail ?? null) ? (array) $detail : ($detail ?? []);
+- $extraData = is_object($extra ?? null) ? (array) $extra : ($extra ?? []);
+- $name = $detailData['characterName'] ?? ($detailData['corporationName'] ?? ($detailData['allianceName'] ?? ($detailData['factionName'] ?? ($pageName ?? (($key ?? '') == 'label' ? ($id ?? '') : '')))));
+- $ticker = !empty($detailData['aticker']) ? (' <' . $detailData['aticker'] . '>') : (!empty($detailData['cticker']) ? (' [' . $detailData['cticker'] . ']') : '');
+- $field = $detailData;
+- $dateOnly = fn($value) => explode('T', (string) $value)[0];
+- $trigClass = fn($value, $low, $high) => (($value ?? 0) >= $low && ($value ?? 0) < $high) ? 'triglavian' : '';
+- $ceoID = (int) ($detailData['ceoID'] ?? ($detailData['ceo_id'] ?? 0));
+- $creatorID = (int) ($detailData['creatorID'] ?? ($detailData['creator_id'] ?? 0));
+- $homeStationID = (int) ($detailData['homeStationID'] ?? ($detailData['home_station_id'] ?? 0));
+- $taxRate = $detailData['taxRate'] ?? ($detailData['tax_rate'] ?? null);
+- $taxRates = (array) ($detailData['tax_rates'] ?? []);
+- $taxRateIsk = isset($taxRates['isk']) ? (float) $taxRates['isk'] : ($taxRate !== null ? (float) $taxRate * 100 : null);
+- $taxRateLP = isset($taxRates['loyalty_point']) ? (float) $taxRates['loyalty_point'] : null;
+- $friendlyFire = $detailData['friendly_fire'] ?? ($detailData['friendly_fire_enabled'] ?? null);
+- $friendlyFireText = is_bool($friendlyFire) ? ($friendlyFire ? 'Enabled' : 'Disabled') : ucwords(str_replace('_', ' ', (string) $friendlyFire));
+- $friendlyFireEnabled = is_bool($friendlyFire) ? $friendlyFire : in_array(strtolower((string) $friendlyFire), ['enabled', 'legal', 'true', 'yes', '1'], true);
+- $corpUrl = (string) ((($key ?? '') == 'alliance') ? ($detailData['executorCorpUrl'] ?? '') : ($detailData['url'] ?? ''));
+- $corpUrlValid = filter_var($corpUrl, FILTER_VALIDATE_URL) && preg_match('/^https?:\\/\\//i', $corpUrl);
+//- Corp title display is disabled for now; titles are UGC and can contain presentation-breaking art.
+//- - $corpTitleRaw = html_entity_decode((string) ($detailData['corporation_title'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+//- - $corpTitle = trim(preg_replace('/\s+/', ' ', strip_tags($corpTitleRaw)));
+//- - preg_match_all('/[^\p{L}\p{N}\s]/u', $corpTitle, $corpTitleSymbols);
+//- - preg_match_all('/[\p{L}\p{N}]/u', $corpTitle, $corpTitleAlphaNum);
+//- - $corpTitleIsAsciiArt = preg_match('/[\r\n]|<\s*br\b|<\/?(?:div|p|pre|table|tr|td|li)\b/i', $corpTitleRaw) || preg_match('/[=_*~#.-]{6,}|[\/\\\\|]{5,}/', $corpTitle) || (strlen($corpTitle) >= 12 && count($corpTitleSymbols[0]) > count($corpTitleAlphaNum[0]));
+if (($key ?? '') == '')
+  h2
+    small Overview for
+    = ' ' . $name
+br
+.row.m-0.p-0.overview-top(style="margin: 0px; padding: 0px;")
+  .col-12.col-md-6.float-start(style="margin: 0px; padding: 0px; padding-right: 2em;")
+    if (!empty($detailData['label']))
+      h2
+        = $detailData['label']
+        small  killmails
+    table.table.table-sm.table-borderless.m-0.p-0
+      if (!empty($detailData['groupShips']))
+        tr
+          th.col-lg-1 Class:
+          td(itemprop="class")
+            a(href=('/group/' . ($detailData['groupID'] ?? 0) . '/'))= $detailData['groupName'] ?? ''
+            include tracker.pug
+      tr.d-table-row.d-md-none
+        td(colspan="2")
+          include info_top_image.pug
+      tr
+        if (!empty($detailData['groupShips']))
+          td.d-none.d-md-table-cell(colspan="2" style="border-top: none; margin: 0px; padding: 0px;")
+            include info_top_image.pug
+        else
+          td.d-none.d-md-table-cell(style="width: 130px; border-top: none; margin: 0px; padding: 0px;")
+            include info_top_image.pug
+        td(style="border-top: none; margin: 0px; padding: 0px;")
+          div.float-start(itemscope)
+            if (empty($detailData['groupShips']))
+              table.table.table-sm.table-borderless
+                tbody
+                  if (!empty($detailData['characterID']))
+                    tr
+                      th Character:
+                      td(itemprop="name")
+                        - $field = $detailData;
+                        include text_char.pug
+                        if (($key ?? '') == 'character' && ($apiVerified ?? 0) > 0 && ($apiCorpVerified ?? false) != true)
+                          |  
+                          b.fa.fa-check(rel="tooltip" title=('API Verified' . (!empty($nextApiCheck) ? "\nLast checked at " . $nextApiCheck : '')) style="color:#00FF00")
+                        if (!empty($extraData['recentkills']))
+                          | &nbsp;
+                          i.fa.fa-bolt.green(title="Recently Active." rel="tooltip")
+                        include tracker.pug
+                  if (!empty($detailData['corporationID']))
+                    tr
+                      th Corporation:
+                      td(itemprop="corporation")
+                        - $field = $detailData;
+                        include text_corp.pug
+                        if (!empty($detailData['cticker']))
+                          = ' [' . $detailData['cticker'] . ']'
+                        if (($key ?? '') == 'corporation' && ($apiVerified ?? 0) > 0)
+                          |  
+                          b.fa.fa-check(rel="tooltip" title=('API Verified' . (!empty($nextApiCheck) ? "\n Last Checked at " . $nextApiCheck : '')) style="color:#00FF00")
+                        else if (($apiCorpVerified ?? false) == true)
+                          |  
+                          b.fa.fa-check(rel="tooltip" title="Corp API Verified" style="color:#00FF00")
+                        include tracker.pug
+                  if ($ceoID > 1 && !empty($detailData['ceoName']))
+                    tr
+                      th.span2 CEO:
+                      td(itemprop="ceo")
+                        - $field = ['characterID' => $ceoID, 'characterName' => ($detailData['ceoName'] ?? '')];
+                        include text_char.pug
+                  if (!empty($detailData['allianceName']))
+                    tr
+                      th Alliance:
+                      td(itemprop="alliance")
+                        - $field = $detailData;
+                        include text_alli.pug
+                        if (!empty($detailData['aticker']))
+                          = ' <' . $detailData['aticker'] . '>'
+                        include tracker.pug
+                  if (!empty($detailData['executorCorpID']) && !empty($detailData['executorCorpName']))
+                    tr
+                      th.span2 Executor:
+                      td(itemprop="executor")
+                        - $field = $detailData;
+                        include text_corp.pug
+                  if (!empty($detailData['factionName']))
+                    tr
+                      th Faction:
+                      td(itemprop="faction")
+                        - $field = $detailData;
+                        include text_faction.pug
+                        include tracker.pug
+                  //- Corp title display is disabled for now; titles are UGC and can contain presentation-breaking art.
+                    if (($key ?? '') == 'character' && $corpTitle != '' && !$corpTitleIsAsciiArt)
+                      tr
+                        th Corp Title:
+                        td.text-break.ugc(itemprop="corporation_title" data-zkb-ugc="corporation_title")= $corpTitle
+                  if (($key ?? '') == 'character')
+                    tr(class=((!empty($detailData['characterTitleName']) || !empty($detailData['character_title_id'])) ? '' : 'd-none') data-zkb-character-title-row="1")
+                      th Character Title:
+                      td.text-break(itemprop="character_title" data-zkb-character-title="1" data-character-id=($id ?? 0) data-character-title-id=($detailData['character_title_id'] ?? ''))
+                        if (!empty($detailData['characterTitleName']))
+                          = $detailData['characterTitleName']
+                        else
+                          = $detailData['character_title_id'] ?? ''
+                  if (($key ?? '') == 'character' && empty($detailData['solarSystemName']))
+                    - $hasSecStatus = isset($detailData['secStatus']) && is_numeric($detailData['secStatus']);
+                    tr
+                      th Sec. Status:
+                      td(itemprop="sec_status")
+                        if ($hasSecStatus)
+                          - $calcStatus = max(-5, min(5, $detailData['secStatus']));
+                          - $calcStatus = min(1, ($calcStatus / 5) + 0.8);
+                          span(data-zkb-character-security="1" data-character-id=($id ?? 0) style=("color: " . $secStatusColor($calcStatus)))= number_format((float) $detailData['secStatus'], 2)
+                        else
+                          span(data-zkb-character-security="1" data-character-id=($id ?? 0))
+                  else if (!empty($detailData['secStatus']) && empty($detailData['solarSystemName']))
+                    - $calcStatus = max(-5, min(5, $detailData['secStatus']));
+                    - $calcStatus = min(1, ($calcStatus / 5) + 0.8);
+                    tr
+                      th Sec. Status:
+                      td(itemprop="sec_status")
+                        span(style=("color: " . $secStatusColor($calcStatus)))= number_format((float) $detailData['secStatus'], 2)
+                  if (!empty($detailData['birthday']))
+                    tr
+                      th Birthday:
+                      td(itemprop="birthday")= $dateOnly($detailData['birthday'])
+                  //- Achievement score is hidden on character overviews; it does not provide useful context.
+                  //- if (($key ?? '') == 'character' && array_key_exists('achievement_score', $detailData))
+                  //-   tr
+                  //-     th Achievements:
+                  //-     td(itemprop="achievement_score")= number_format((float) $detailData['achievement_score'], 0)
+                  if (($key ?? '') != 'corporation' && !empty($detailData['date_founded']))
+                    tr
+                      th Founded:
+                      td(itemprop="founded")= $dateOnly($detailData['date_founded'])
+                  if (!empty($detailData['shipName']))
+                    tr
+                      th Ship:
+                      td(itemprop="ship")
+                        a(href=('/item/' . ($detailData['shipTypeID'] ?? 0) . '/'))= $detailData['shipName']
+                        include tracker.pug
+                  if (!empty($detailData['locationID']))
+                    tr
+                      th Location:
+                      td(itemprop="location")
+                        a(href=('/location/' . ($detailData['locationID'] ?? 0) . '/'))= $detailData['name'] ?? ''
+                  if (!empty($detailData['groupName']) && $detailData['groupName'] != '#System')
+                    tr
+                      th Class:
+                      td(itemprop="class")
+                        a(href=('/group/' . ($detailData['groupID'] ?? 0) . '/'))= $detailData['groupName']
+                  if (!empty($detailData['solarSystemName']))
+                    tr
+                      th System:
+                      td(itemprop="systemname")
+                        a(href=('/system/' . ($detailData['solarSystemID'] ?? 0) . '/') class=$trigClass($detailData['solarSystemID'] ?? 0, 32000000, 33000000))= $detailData['solarSystemName']
+                        |  (
+                        span(style=("color: " . ($detailData['systemColorCode'] ?? '')))= number_format((float) ($detailData['solarSystemSecurity'] ?? 0), 1)
+                        | )
+                        include tracker.pug
+                  if (!empty($detailData['constellationName']))
+                    tr
+                      th Constellation:
+                      td(itemprop="constellation")
+                        a(href=('/constellation/' . ($detailData['constellationID'] ?? 0) . '/') class=$trigClass($detailData['constellationID'] ?? 0, 22000000, 23000000))= $detailData['constellationName']
+                        include tracker.pug
+                  if (($key ?? '') == 'constellation' && !empty($detailData['systems']))
+                    tr
+                      th Systems:
+                      td
+                        each $system, $idx in $detailData['systems']
+                          - $system = is_object($system) ? (array) $system : $system;
+                          a(href=('/system/' . ($system['id'] ?? 0) . '/'))= $system['name'] ?? ''
+                          if ($idx < count($detailData['systems']) - 1)
+                            | , 
+                  if (!empty($detailData['regionName']))
+                    tr
+                      th Region:
+                      td(itemprop="region")
+                        a(href=('/region/' . ($detailData['regionID'] ?? 0) . '/') class=$trigClass($detailData['regionID'] ?? 0, 12000001, 13000000))= $detailData['regionName']
+                        include tracker.pug
+                  if (($key ?? '') == 'system' && !empty($detailData['sovereigntyAlliance']))
+                    - $sovereigntyAlliance = (array) $detailData['sovereigntyAlliance'];
+                    tr
+                      th Sov:
+                      td
+                        a(href=('/alliance/' . ($sovereigntyAlliance['allianceID'] ?? 0) . '/sov/'))= $sovereigntyAlliance['allianceName'] ?? ''
+                        if (!empty($sovereigntyAlliance['aticker']))
+                          span.text-body-secondary= ' <' . $sovereigntyAlliance['aticker'] . '>'
+                  if (($key ?? '') == 'region' && !empty($detailData['constellations']))
+                    tr
+                      th Constellations:
+                      td
+                        each $constellation, $idx in $detailData['constellations']
+                          - $constellation = is_object($constellation) ? (array) $constellation : $constellation;
+                          a(href=('/constellation/' . ($constellation['id'] ?? 0) . '/'))= $constellation['name'] ?? ''
+                          if ($idx < count($detailData['constellations']) - 1)
+                            | , 
+                  if (($detailData['type'] ?? '') == 'solarSystemID' && !empty($detailData['class']))
+                    tr
+                      th Class:
+                      td(itemprop="systemclass")= $detailData['class']
+                  if (!empty($detailData['effects']))
+                    tr
+                      th Effect:
+                      td(itemprop="effect")= $detailData['effects']
+                  if (!empty($detailData['statics']))
+                    tr
+                      th Statics:
+                      td(itemprop="effect")= $detailData['statics']
+                  if (isset($detailData['memberCount']) && $detailData['memberCount'] >= 0)
+                    tr
+                      th Members:
+                      td(itemprop="members")
+                        if (($detailData['memberCount'] ?? 0) == 0)
+                          | (Closed)
+                        else
+                          = number_format((float) $detailData['memberCount'], 0)
+                  if (((($key ?? '') == 'corporation') || (($key ?? '') == 'alliance')) && $corpUrlValid && ($detailData['memberCount'] ?? 0) >= 1)
+                    tr
+                      th Website:
+                      td
+                        a.wrapplease(href=$corpUrl target="_blank" rel="nofollow ugc noopener noreferrer")= $corpUrl
+                  tr
+                    td(colspan="2" style="background-color: #000; border: none;")
+                      div
+                        if (!empty($extraData['hasSuperMonocle']))
+                          img(src="/img/golden_monocle.png" alt="Super Big Money supporter badge" rel="tooltip" title="Super Big Money! Has sent at least 10b ISK to zKillboard." style="height: 64px; padding-right: 0.5em;")
+                        else if (!empty($extraData['hasMonocle']))
+                          img(src="/img/monocled.png" alt="Big Money supporter badge" rel="tooltip" title="Big Money! Has sent at least 1b ISK to zKillboard." style="padding-right: 0.5em;")
+                        if (($gold ?? 0) > 0)
+                          a(href="/information/payments/" aria-label="zKillboard payment information")
+                            img(src="/img/gold_logo_cropped_32.png" alt="zKillboard gold supporter badge" rel="tooltip" title="Thank you!")
+                        if (!empty($extraData['hasSponsored']))
+                          b.overview-support-icon.fas.fa-bullhorn(rel="tooltip" title="Sponsored at least one Killmail")
+                  tr.border-0
+                    td.border-0.p-0.m-0(colspan="2")
+                      span#badges
+  .col-12.col-md-6.float-end(style="padding: 0px; margin: 0px;")
+    include stats_box.pug
+if (($key ?? '') == 'corporation' && (($taxRateIsk !== null || $taxRateLP !== null) || !empty($detailData['date_founded']) || ($creatorID > 1 && !empty($detailData['creatorName'])) || $homeStationID > 0 || array_key_exists('war_eligible', $detailData) || array_key_exists('friendly_fire', $detailData) || array_key_exists('friendly_fire_enabled', $detailData)))
+  table.table.table-sm.table-borderless.mb-2(style="table-layout: fixed; width: 100%;")
+    thead
+      tr
+        if ($taxRateIsk !== null || $taxRateLP !== null)
+          th.text-truncate(scope="col") Tax Rates
+        if (!empty($detailData['date_founded']))
+          th.text-truncate(scope="col") Founded
+        if ($creatorID > 1 && !empty($detailData['creatorName']))
+          th.text-truncate(scope="col") Founder
+        if ($homeStationID > 0)
+          th.text-truncate(scope="col") Home Station
+        if (array_key_exists('war_eligible', $detailData))
+          th.text-truncate(scope="col") War Eligible
+        if (array_key_exists('friendly_fire', $detailData) || array_key_exists('friendly_fire_enabled', $detailData))
+          th.text-truncate(scope="col") Friendly Fire
+    tbody
+      tr
+        if ($taxRateIsk !== null || $taxRateLP !== null)
+          td.pe-3.text-truncate
+            if ($taxRateIsk !== null)
+              | ISK: 
+              span(format="format-dec1" raw=$taxRateIsk)
+              | %
+            if ($taxRateIsk !== null && $taxRateLP !== null)
+              |  / 
+            if ($taxRateLP !== null)
+              | LP: 
+              span(format="format-dec1" raw=$taxRateLP)
+              | %
+        if (!empty($detailData['date_founded']))
+          td.pe-3.text-truncate(itemprop="founded")= $dateOnly($detailData['date_founded'])
+        if ($creatorID > 1 && !empty($detailData['creatorName']))
+          td.pe-3(itemprop="founder")
+            a.d-block.text-truncate(href=('/character/' . $creatorID . '/'))= $detailData['creatorName'] ?? ''
+        if ($homeStationID > 0)
+          td.pe-3(itemprop="homeStation")
+            a.d-block.text-truncate(href=('/location/' . $homeStationID . '/'))= !empty($detailData['homeStationName']) ? $detailData['homeStationName'] : ('Location ' . $homeStationID)
+        if (array_key_exists('war_eligible', $detailData))
+          td.pe-3.text-truncate
+            if (!empty($detailData['war_eligible']))
+              i.fa.fa-check.green(aria-hidden="true" rel="tooltip" title="Yes")
+              |  Yes
+            else
+              i.fa.fa-times.red(aria-hidden="true" rel="tooltip" title="No")
+              |  No
+        if (array_key_exists('friendly_fire', $detailData) || array_key_exists('friendly_fire_enabled', $detailData))
+          td.pe-3.text-truncate
+            if ($friendlyFireEnabled)
+              i.fa.fa-check.green(aria-hidden="true" rel="tooltip" title=$friendlyFireText)
+              = ' ' . $friendlyFireText
+            else
+              i.fa.fa-times.red(aria-hidden="true" rel="tooltip" title=$friendlyFireText)
+              = ' ' . $friendlyFireText

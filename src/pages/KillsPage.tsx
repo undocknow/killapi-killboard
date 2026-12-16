@@ -65,7 +65,7 @@ export function KillsPage() {
         </div>
         <button className="button button-primary" type="submit"><Filter size={15} /> Apply filters</button>
       </form>
-      <section className="panel kills-panel"><div className="panel-heading"><div><span className="eyebrow">RESULTS</span><h2>{result.data.length} killmails</h2></div><span className="muted">Newest first</span></div><KillsTable kills={result.data} loading={loading} error={error} /><div className="panel-footer"><span className="muted">{result.pagination.hasMore ? 'More records available' : 'End of this page'}</span><button className="button button-secondary" type="button" onClick={next} disabled={!result.pagination.hasMore}>Next page</button></div></section>
+      <section className="kill-list kills-panel"><div className="panel-heading"><div><span className="eyebrow">RESULTS</span><h2>{result.data.length} killmails</h2></div><span className="muted">Newest first</span></div><KillsTable kills={result.data} loading={loading} error={error} /><div className="panel-footer"><span className="muted">{result.pagination.hasMore ? 'More records available' : 'End of this page'}</span><button className="button button-secondary" type="button" onClick={next} disabled={!result.pagination.hasMore}>Next page</button></div></section>
     </div>
   );
 }

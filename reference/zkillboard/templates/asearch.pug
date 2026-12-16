@@ -1,0 +1,223 @@
+extends base.pug
+
+block vars
+  - $pageTitle = 'Advanced Search';
+
+block title
+  include components/title.pug
+
+block style
+  link(rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jquery-datetimepicker/2.5.20/jquery.datetimepicker.css" integrity="sha512-bYPO5jmStZ9WI2602V2zaivdAnbAhtfzmxnEGh9RwtlI00I9s8ulGe4oBa5XxiC6tCITJH/QG70jswBhbLkxPw==" crossorigin="anonymous")
+  link(rel="stylesheet" href="/css/asearch.css?v=" . $version)
+
+block content
+  #asearchcontent.c-ontentrequiredlogin.content
+    h1.h3
+      button#togglefilters.btn.btn-primary(type="button" value="togglefilters" title="Toggle Filter Display" aria-label="Toggle filter display" aria-pressed="true" aria-expanded="true")
+        i.fas.fa-filter(aria-hidden="true")
+      span#titlecontent Advanced Search
+    hr
+    br
+    .d-flex.asearchfilters.asearch-toolbar.align-items-stretch.gap-2.flex-wrap.flex-md-nowrap
+      .asearch-toolbar-search.flex-grow-1
+        input#asearch-autocomplete.asearch-autocomplete.form-control.asearch-toolbar-control(type="Search" placeholder="Search" aria-label="Search")
+      a.btn.btn-secondary.nocatch.asearch-toolbar-control.flex-shrink-0.d-inline-flex.align-items-center.justify-content-center(href="/asearch/" role="button") Reset
+      button#btn_export.btn.btn-success.asearch-toolbar-control.flex-shrink-0.d-inline-flex.align-items-center.justify-content-center(type="button" style="background-color: purple; border-color: purple;") Export (zKillBot)
+      .btn-group.asearch-toolbar-actions.flex-shrink-0(role="group" aria-label="Create campaign or save search")
+        button#btn_campaign.btn.btn-info.asearch-toolbar-control.d-inline-flex.align-items-center.justify-content-center(type="button") Create Campaign
+        button#btn_save.btn.btn-success.asearch-toolbar-control.d-inline-flex.align-items-center.justify-content-center(type="button") Save Search
+    hr.asearchfilters
+    .row.centered.asearchfilters
+      .col-md-6
+        label Location
+        #location All systems
+      #asearchTimespanSection.col-md-6
+        label Timespan (UTC)
+        .text-center
+          .btn-group.btn-group-sm.centered(data-zkill-var="epoch" role="group" aria-label="Timespan")
+            button#stats-epoch-week.tfilter.btn.btn-primary.radio-btn(value="week" title="Last 7 Days" aria-pressed="true") 7
+            button#stats-epoch-recent.tfilter.btn.btn-secondary.radio-btn(value="recent" title="Last 90 Days" aria-pressed="false") 90
+            button#stats-epoch-last-year.tfilter.btn.btn-secondary.radio-btn(value="last year" title="Last 365 Days" aria-label="Last 365 days" aria-pressed="false") 365
+            button#stats-epoch-alltime.tfilter.btn.btn-secondary.radio-btn(value="alltime" title="Alltime" aria-pressed="false") &infin;
+            button#stats-epoch-prior-month.tfilter.btn.btn-secondary.radio-btn(value="prior month" title="Prior Month" aria-label="Prior month" aria-pressed="false")
+              i.fas.fa-arrow-left(aria-hidden="true")
+              i.fas.fa-calendar(aria-hidden="true")
+            button#stats-epoch-current-month.tfilter.btn.btn-secondary.radio-btn(value="current month" title="Current Month" aria-label="Current month" aria-pressed="false")
+              i.fas.fa-calendar(aria-hidden="true")
+            button#stats-epoch-previous-year.tfilter.btn.btn-secondary.radio-btn(value="previous year" title="Previous Calendar Year" aria-label="Previous calendar year" aria-pressed="false")
+              i.fas.fa-arrow-left(aria-hidden="true")
+              i.fas.fa-calendar-alt(aria-hidden="true")
+            button#stats-epoch-current-year.tfilter.btn.btn-secondary.radio-btn(value="current year" title="Current Calendar Year" aria-label="Current calendar year" aria-pressed="false")
+              i.fas.fa-calendar-alt(aria-hidden="true")
+            button#stats-epoch-custom.tfilter.btn.btn-secondary.radio-btn(value="custom" title="Custom Date Range" aria-label="Custom date range" aria-pressed="false") ✏️
+          .btn-group.btn-group-sm
+            button#rolling-times.btn.btn-secondary(type="button" value="rolling" title="Move the start of a relative range (7, 90, or 365 days) forward in 15-minute steps." aria-label="Use rolling timespan" aria-pressed="false")
+              i.fas.fa-arrow-down(aria-hidden="true")
+          br
+          br
+          #timeframe.d-flex.flex-wrap.justify-content-center.gap-2
+            .input-group.input-group-sm.w-auto
+              label.input-group-text(for="dtstart") Start
+              input#dtstart.form-control.form-line(type="text" style="min-width: 14em; max-width: 14em;" placeholder="YYYY-MM-DD HH:mm" inputmode="numeric" autocomplete="off" disabled)
+            .input-group.input-group-sm.w-auto
+              label.input-group-text(for="dtend") End
+              input#dtend.form-control.form-line(type="text" style="min-width: 14em; max-width: 14em;" placeholder="YYYY-MM-DD HH:mm" inputmode="numeric" autocomplete="off" disabled)
+    hr.asearchfilters
+    .row.centered.asearchfilters
+      each $group, $name in ($labels ?? [])
+        .btn-group(data-group-name=$name role="group" aria-label=($name . ' filters'))
+          button.btn.btn-secondary.btn-sm.btn-group-label(disabled)= $name
+          each $label_name, $label_id in $group
+            if ($label_id == 'npc')
+              span.border-start.border-secondary.mx-1(aria-hidden="true")
+            button.filter-btn.btn.btn-secondary.btn-sm(value="label-" . $label_id data-label=$label_id aria-pressed="false")= $label_name
+    hr.asearchfilters
+    .row.centered.asearchfilters(style="min-height: 100px;")
+      .col-md-3
+        label Attackers
+        br
+        #attackers-joinType.andor.btn-group.centered(role="group" aria-label="Attackers match type")
+          button#attackers-joinType-and.btn.btn-primary.radio-btn(value="attackers-and" title="Match all included filters on the same killmail. Different attackers may satisfy each filter." aria-pressed="true") And
+          button#attackers-joinType-in.btn.btn-secondary.radio-btn(value="attackers-aand" title="Match the included filters on the same participant. For example, a character in a particular ship, or a ship flown by a member of a particular alliance." aria-pressed="false") In
+          button#attackers-joinType-or.btn.btn-secondary.radio-btn(value="attackers-or" title="Match at least one included filter among the attackers." aria-pressed="false") Or
+        #attackers
+      .col-md-3
+        label Either
+        br
+        #either-joinType.andor.btn-group.centered(role="group" aria-label="Either match type")
+          button#either-joinType-and.btn.btn-primary.radio-btn(value="either-and" title="Match all included filters on the same killmail. They may match different attackers or the victim." aria-pressed="true") And
+          button#either-joinType-in.btn.btn-secondary.radio-btn(value="either-aand" title="Match the included filters on the same participant. For example, a character in a particular ship, or a ship flown by a member of a particular alliance." aria-pressed="false") In
+          button#either-joinType-or.btn.btn-secondary.radio-btn(value="either-or" title="Match at least one included filter on either side of the killmail." aria-pressed="false") Or
+        #neutrals
+      #victim.col-md-3
+        label Victim
+        br
+        #victim-joinType.andor.btn-group.centered(role="group" aria-label="Victim match type")
+          button#victim-joinType-in.btn.btn-primary.radio-btn(value="victims-aand" title="Match the included filters on the same participant. For example, a character in a particular ship, or a ship flown by a member of a particular alliance." aria-pressed="true") In
+          button#victim-joinType-or.btn.btn-secondary.radio-btn(value="victims-or" title="The victim must match at least one included filter." aria-pressed="false") Or
+        #victims
+      .col-md-3
+        label Items
+        br
+        #items-joinType.andor.btn-group.centered(role="group" aria-label="Items match type")
+          button#items-joinType-and.btn.btn-primary.radio-btn(value="items-and" title="The killmail must contain every included item." aria-pressed="true") And
+          button#items-joinType-or.btn.btn-secondary.radio-btn(value="items-or" title="The killmail must contain at least one included item." aria-pressed="false") Or
+        #items
+    hr#clickToDigHr
+    #clickToDig.position-relative(style="display: flex;")
+      #asearch-filter-trash.d-none(aria-hidden="true" aria-label="Drop to remove" title="Drop to remove")
+        i.fas.fa-trash(aria-hidden="true")
+        span.ms-2 Drop to remove
+      .checkbox
+        label
+          input#clickToDigCheckbox(type="checkbox")
+          span#clickText Clicking will Drill Down
+      .position-relative(style="flex: 1; min-width: 8rem;")
+        #asearchFeedback.invisible.position-absolute.top-50.start-0.end-0.translate-middle-y.d-flex.align-items-center.justify-content-center.gap-1.small
+          span#asearchSpinner.spinner-border.spinner-border-sm.flex-shrink-0.d-none(aria-hidden="true")
+          #asearchStatus.text-muted.text-truncate(role="status" aria-live="polite" aria-atomic="true")
+          span#asearchQueueIndicator.badge.bg-warning.text-black.flex-shrink-0(style="display: none;" role="status" aria-live="polite" aria-atomic="true")
+          button#asearchRetry.btn.btn-secondary.btn-sm.flex-shrink-0.d-none(type="button") Retry
+      .checkbox
+        label(title="Include other participants on matching killmails in rankings and participant counts. Uncheck to show only participants matching your filters.")
+          input#includeAssociates(type="checkbox" checked)
+          span#includeAssociatesLabel Include Associates
+      div
+        button#exportCsv.btn.btn-success.btn-sm.notafilter(type="button" style="margin-top: 0.5em;") Export XLSX
+        button#toggleInferredFits.btn.btn-secondary.btn-sm.notafilter(type="button" value="inferred-fits" style="margin-top: 0.5em; margin-left: 0.5em;" title="Toggle inferred fits results" aria-pressed="false" aria-controls="killmails-result inferred-fits-result")
+          i.fas.fa-wrench(aria-hidden="true")
+          |  Inferred Fits
+        button#toggleGroupLayout.btn.btn-secondary.btn-sm(type="button" value="split" style="margin-top: 0.5em; margin-left: 0.5em;" title="Toggle wide aggregation layout" aria-pressed="false" aria-controls="page result-groups-column") Wide Groups
+    #matchingCampaigns.asearchfilters.d-none.mt-2(role="status" aria-live="polite" aria-atomic="true")
+      span.fw-bold.me-2 Your Matching Campaigns:
+      span#matchingCampaignsList.d-block
+      span#matchingCampaignsStatus.ms-2
+    hr
+    #clickablecontent.row
+      #page.col-md-10
+        #pagefilters
+          .btn-group.asearchfilters(data-zkill-var="sort" data-zkill-key="sortBy" role="group" aria-label="Sort by")
+            button.sorttype.radio-btn.btn.btn-primary(value="sort-date" aria-pressed="true") Date
+            button.sorttype.radio-btn.btn.btn-secondary(value="sort-isk" aria-pressed="false") ISK
+            button.sorttype.radio-btn.btn.btn-secondary(value="sort-involved" aria-pressed="false") Involved
+            button.sorttype.radio-btn.btn.btn-secondary(value="sort-damage" aria-pressed="false") Damage
+            button.sorttype.radio-btn.btn.btn-secondary(value="sort-points" aria-pressed="false") Points
+          .btn-group.asearchfilters(data-zkill-var="sort" data-zkill-key="sortDir" role="group" aria-label="Sort direction")
+            button.sortorder.radio-btn.btn.btn-primary(value="sort-desc" aria-pressed="true") Desc
+            button.sortorder.radio-btn.btn.btn-secondary(value="sort-asc" aria-pressed="false") Asc
+          .btn-group.float-end.asearchfilters(data-zkill-var="page" role="group" aria-label="Search result page")
+            button#page1.pagenum.radio-btn.btn-page.btn.btn-primary(value="page1" aria-pressed="true") 1
+            button.pagenum.radio-btn.btn-page.btn.btn-secondary(value="page2" aria-pressed="false") 2
+            button.pagenum.radio-btn.btn-page.btn.btn-secondary(value="page3" aria-pressed="false") 3
+            button.pagenum.radio-btn.btn-page.btn.btn-secondary(value="page4" aria-pressed="false") 4
+            button.pagenum.radio-btn.btn-page.btn.btn-secondary(value="page5" aria-pressed="false") 5
+            button.pagenum.radio-btn.btn-page.btn.btn-secondary(value="page6" aria-pressed="false") 6
+            button.pagenum.radio-btn.btn-page.btn.btn-secondary(value="page7" aria-pressed="false") 7
+            button.pagenum.radio-btn.btn-page.btn.btn-secondary(value="page8" aria-pressed="false") 8
+            button.pagenum.radio-btn.btn-page.btn.btn-secondary(value="page9" aria-pressed="false") 9
+            button.pagenum.radio-btn.btn-page.btn.btn-secondary(value="page10" aria-pressed="false") 10
+          .clearfix.asearchfilters
+          br.asearchfilters
+        #killmails-result(style="min-height: 500px;")
+          #killlist.kill-list.table.table-sm.mb-0(role="table" aria-label="Search killmails")
+            include components/kill_list_columns.pug
+            #killmails-list(role="rowgroup" aria-live="polite" aria-atomic="false" aria-busy="false")
+        #inferred-fits-result.d-none(style="min-height: 500px;" aria-live="polite" aria-atomic="false" aria-busy="false")
+          include components/asearch_fits_notice.pug
+          .text-muted(role="status") Loading inferred fits...
+      #result-groups-column.col-md-2
+        #result-groups-all
+          #result-groups-summary
+            .btn-group.btn-group-vertical.asearchfilters.mb-2(data-zkill-var="group-agg-type" style="width: 100%" role="group" aria-label="Aggregation type")
+              button.radio-btn.btn.btn-primary(type="button" value="allinvolved" aria-pressed="true") All Involved
+              button.radio-btn.btn.btn-secondary(type="button" value="victimsonly" aria-pressed="false") Victims Only
+              button.radio-btn.btn.btn-secondary(type="button" value="attackersonly" aria-pressed="false") Attackers Only
+            div#result-groups-count.h4(role="status" aria-live="polite" aria-atomic="true")
+          #result-groups-character
+          #result-groups-corporation
+          #result-groups-alliance
+          #result-groups-faction
+          #result-groups-shipType
+          #result-groups-group
+          #result-groups-location
+          #result-groups-solarSystem
+          #result-groups-constellation
+          #result-groups-region
+          #result-groups-distincts
+          #result-groups-labels
+      hr
+
+block script
+  script(defer src="https://cdnjs.cloudflare.com/ajax/libs/jquery-datetimepicker/2.5.20/jquery.datetimepicker.full.min.js" integrity="sha512-AIOTidJAcHBH2G/oZv9viEGXRqDNmfdPVPYOYKGy3fti0xIplnlgMHUGfuNRzC6FkzIo0iIxgFnr9RikFxK+sw==" crossorigin="anonymous")
+  script(defer src="/js/asearch.js?v=" . $version)
+  script(defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js")
+
+block modal
+  #campaignCreateModal.modal.fade(tabindex="-1" aria-labelledby="campaignCreateTitle" aria-hidden="true")
+    .modal-dialog
+      .modal-content
+        .modal-header
+          h2#campaignCreateTitle.modal-title.h5 Create Campaign
+          button.btn-close(type="button" data-bs-dismiss="modal" aria-label="Close")
+        .modal-body
+          .d-flex.align-items-center.gap-2
+            span Private
+            .form-check.form-switch.mb-0
+              input#campaignPublic.form-check-input(type="checkbox" role="switch" checked)
+              label.form-check-label(for="campaignPublic") Public
+          #campaignAutoEndNotice.alert.alert-info.mt-3.mb-0.d-none(role="status")
+            | No end date selected. Campaigns automatically end one year after the start date.
+          #campaignCreateStatus.alert.alert-danger.mt-3.mb-0.d-none(role="alert")
+        .modal-footer
+          button.btn.btn-secondary(type="button" data-bs-dismiss="modal") Cancel
+          button#campaignCreateSubmit.btn.btn-info(type="button") Create Campaign
+  #campaignOpenErrorModal.modal.fade(tabindex="-1" aria-labelledby="campaignOpenErrorTitle" aria-hidden="true")
+    .modal-dialog
+      .modal-content
+        .modal-header
+          h2#campaignOpenErrorTitle.modal-title.h5 Create Campaign
+          button.btn-close(type="button" data-bs-dismiss="modal" aria-label="Close")
+        .modal-body
+          #campaignOpenErrorMessage.alert.alert-danger.mb-0(role="alert")
+        .modal-footer
+          button.btn.btn-secondary(type="button" data-bs-dismiss="modal") Close
