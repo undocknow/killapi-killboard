@@ -20,6 +20,10 @@ export interface KillSummary {
   victim_alliance_name: string | null;
   final_blow_character_id: number | null;
   final_blow_character_name: string | null;
+  final_blow_corporation_id: number | null;
+  final_blow_corporation_name: string | null;
+  final_blow_alliance_id: number | null;
+  final_blow_alliance_name: string | null;
   final_blow_ship_type_id: number | null;
   final_blow_ship_name: string | null;
   solar_system_id: number;

@@ -42,7 +42,7 @@ export function LiveStream() {
 
   return (
     <section className="panel live-panel" id="live">
-      <div className="panel-heading"><div><span className="eyebrow">REALTIME</span><h2><Radio size={18} /> Live stream</h2></div><span className={`status-badge status-${status}`}><i />{status === 'live' ? 'Live' : status === 'retrying' ? 'Retrying' : status === 'connecting' ? 'Connecting' : 'Offline'}</span></div>
+      <div className="panel-heading"><div><span className="eyebrow">REALTIME</span><h2><Radio size={18} /> Live feed</h2></div><span className={`status-badge status-${status}`}><i />{status === 'live' ? 'Live' : status === 'retrying' ? 'Retrying' : status === 'connecting' ? 'Connecting' : 'Offline'}</span></div>
       <div className="stream-controls">
         <label className="field-label">Protocol<select value={protocol} onChange={(event) => setProtocol(event.target.value as StreamProtocol)}>{(['evekill', 'native', 'kms-full', 'kms-fast', 'redisq', 'socket'] as StreamProtocol[]).map((value) => <option value={value} key={value}>{streamProtocolLabel(value)}</option>)}</select></label>
         {protocol === 'evekill' && <label className="field-label">Topics<input value={topics} onChange={(event) => setTopics(event.target.value)} /></label>}

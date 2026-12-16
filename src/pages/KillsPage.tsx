@@ -50,7 +50,7 @@ export function KillsPage() {
 
   return (
     <div className="page-view">
-      <div className="page-heading"><div><span className="eyebrow">ARCHIVE / FILTER</span><h1>Explore killmails</h1><p>Search by involvement, space, ship, or victim. Every result links to the original record.</p></div><Link className="button button-secondary" to="/search"><Search size={15} /> Search universe</Link></div>
+      <div className="page-heading"><div><span className="eyebrow">ARCHIVE / FILTER</span><h1>Kills</h1><p>Search by involvement, space, ship, or victim. Every result links to the original record.</p></div><Link className="button button-secondary" to="/search"><Search size={15} /> Search universe</Link></div>
       <form className="filter-panel panel" onSubmit={submit}>
         <div className="filter-panel-heading"><SlidersHorizontal size={16} /><span>Filters</span><button className="text-button" type="button" onClick={clear}><RotateCcw size={13} /> Reset</button></div>
         <div className="filter-grid">

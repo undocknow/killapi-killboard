@@ -8,6 +8,6 @@ export function ErrorState({ message, retry }: { message: string; retry?: () => 
   return <div className="page-state error-state"><AlertCircle size={22} /><div><strong>Could not load data</strong><p>{message}</p></div>{retry && <button className="button button-small" onClick={retry}><RotateCcw size={14} />Retry</button>}</div>;
 }
 
-export function EmptyState({ title = 'No killmails found', body = 'Try a different filter or time range.' }: { title?: string; body?: string }) {
+export function EmptyState({ title = 'No kills found', body = 'Try a different filter or time range.' }: { title?: string; body?: string }) {
   return <div className="page-state empty-state"><Inbox size={24} /><div><strong>{title}</strong><p>{body}</p></div></div>;
 }

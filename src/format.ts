@@ -1,7 +1,7 @@
 export function formatIsk(value: number | null | undefined): string {
   const amount = Number(value || 0);
-  if (amount >= 1_000_000_000) return `${(amount / 1_000_000_000).toFixed(amount >= 10_000_000_000 ? 1 : 2)}b ISK`;
-  if (amount >= 1_000_000) return `${(amount / 1_000_000).toFixed(amount >= 10_000_000 ? 1 : 2)}m ISK`;
+  if (amount >= 1_000_000_000) return `${(amount / 1_000_000_000).toFixed(2)}b ISK`;
+  if (amount >= 1_000_000) return `${(amount / 1_000_000).toFixed(2)}m ISK`;
   if (amount >= 1_000) return `${(amount / 1_000).toFixed(1)}k ISK`;
   return `${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })} ISK`;
 }
@@ -28,6 +28,10 @@ export function relativeTime(value: string | undefined): string {
 
 export function shipImage(typeId: number | null | undefined, size = 64): string | undefined {
   return typeId ? `https://images.evetech.net/types/${typeId}/icon?size=${size}` : undefined;
+}
+
+export function shipRender(typeId: number | null | undefined, size = 256): string | undefined {
+  return typeId ? `https://images.evetech.net/types/${typeId}/render?size=${size}` : undefined;
 }
 
 export function characterImage(id: number | null | undefined, size = 64): string | undefined {
