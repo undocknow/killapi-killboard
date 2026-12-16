@@ -14,7 +14,8 @@
 .battle-total-isk { color: var(--low); }
 .battle-inference-note { display: flex; align-items: flex-start; gap: .4rem; margin: .7rem 0 1rem; color: var(--muted); font-size: .65rem; line-height: 1.5; }
 .battle-inference-note svg { flex: none; margin-top: .1rem; color: var(--brand-hover); }
-.battle-tabs { margin-bottom: 1rem; }
+.battle-tabs { margin-bottom: 1rem; scrollbar-width: none; }
+.battle-tabs::-webkit-scrollbar { display: none; }
 .battle-tabs .tab { display: inline-flex; align-items: center; gap: .35rem; }
 .battle-team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 1rem; align-items: start; }
 .battle-team { min-width: 0; overflow: hidden; border-top: 2px solid var(--team-color); }
