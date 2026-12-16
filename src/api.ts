@@ -1,0 +1,90 @@
+import type {
+  EntityKind,
+  EntitySide,
+  KillDetail,
+  KillListResponse,
+  SearchResponse,
+  Top10Response,
+} from './types';
+
+const STORAGE_KEY = 'killapi-killboard.api-base';
+const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://killapi.example.com').replace(/\/+$/, '');
+
+export function getApiBase(): string {
+  try {
+    return localStorage.getItem(STORAGE_KEY) || DEFAULT_BASE;
+  } catch {
+    return DEFAULT_BASE;
+  }
+}
+
+export function setApiBase(value: string): void {
+  const url = new URL(value.trim());
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Use an HTTP or HTTPS URL');
+  const normalized = url.toString().replace(/\/+$/, '');
+  localStorage.setItem(STORAGE_KEY, normalized);
+}
+
+export function apiUrl(path: string): string {
+  return new URL(path, `${getApiBase()}/`).toString();
+}
+
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(apiUrl(path), {
+    ...options,
+    headers: { Accept: 'application/json', ...options.headers },
+  });
+  const raw = await response.text();
+  let body: unknown = null;
+  try { body = raw ? JSON.parse(raw) : null; } catch { body = raw; }
+  if (!response.ok) {
+    const message = typeof body === 'object' && body && 'message' in body
+      ? String(body.message)
+      : String(body || response.statusText);
+    throw new Error(`${response.status}: ${message}`);
+  }
+  return body as T;
+}
+
+export async function apiText(path: string): Promise<string> {
+  const response = await fetch(apiUrl(path));
+  if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
+  return response.text();
+}
+
+export function fetchKills(params: Record<string, string | number | undefined> = {}): Promise<KillListResponse> {
+  const query = new URLSearchParams();
+  Object.entries({ limit: 50, ...params }).forEach(([key, value]) => {
+    if (value !== undefined && String(value) !== '') query.set(key, String(value));
+  });
+  return api<KillListResponse>(`/api/killmails?${query}`);
+}
+
+export function fetchEntityKills(kind: EntityKind, id: string, side: EntitySide): Promise<KillListResponse> {
+  const prefix = kind === 'system' ? 'sde/systems' : `${kind}s`;
+  return api<KillListResponse>(`/api/${prefix}/${id}/${side}?limit=50`);
+}
+
+export function fetchTop10(): Promise<Top10Response> {
+  return api<Top10Response>('/api/top10');
+}
+
+export function fetchKill(id: string): Promise<KillDetail> {
+  return api<KillDetail>(`/api/killmails/${id}`);
+}
+
+export function fetchEsi(id: string): Promise<Record<string, unknown>> {
+  return api<Record<string, unknown>>(`/api/killmails/${id}/esi`);
+}
+
+export function fetchFitting(id: string): Promise<Record<string, unknown>> {
+  return api<Record<string, unknown>>(`/api/killmails/${id}/fitting`);
+}
+
+export function fetchEft(id: string): Promise<string> {
+  return apiText(`/api/killmails/${id}/eft`);
+}
+
+export function searchUniversal(query: string): Promise<SearchResponse> {
+  return api<SearchResponse>(`/api/search?q=${encodeURIComponent(query)}&limit=50`);
+}

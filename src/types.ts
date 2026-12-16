@@ -1,0 +1,151 @@
+export interface KillSummary {
+  killmail_id: number;
+  killmail_hash: string;
+  killmail_time: string;
+  total_value: number;
+  attacker_count: number;
+  is_npc: boolean;
+  is_solo: boolean;
+  ship_type_id: number;
+  ship_name: string | null;
+  ship_group_id: number | null;
+  ship_group_name: string | null;
+  ship_market_path: string | null;
+  meta_group_id: number | null;
+  victim_character_id: number | null;
+  victim_character_name: string | null;
+  victim_corporation_id: number | null;
+  victim_corporation_name: string | null;
+  victim_alliance_id: number | null;
+  victim_alliance_name: string | null;
+  final_blow_character_id: number | null;
+  final_blow_character_name: string | null;
+  final_blow_ship_type_id: number | null;
+  final_blow_ship_name: string | null;
+  solar_system_id: number;
+  solar_system_name: string | null;
+  solar_system_security: number | null;
+  region_id: number | null;
+  region_name: string | null;
+}
+
+export interface Pagination {
+  cursor: number | null;
+  hasMore: boolean;
+}
+
+export interface KillListResponse {
+  data: KillSummary[];
+  pagination: Pagination;
+}
+
+export interface Attacker {
+  character_id: number | null;
+  character_name: string | null;
+  corporation_id: number | null;
+  corporation_name: string | null;
+  alliance_id: number | null;
+  alliance_name: string | null;
+  ship_type_id: number | null;
+  ship_name: string | null;
+  weapon_type_id: number | null;
+  weapon_name: string | null;
+  damage_done: number;
+  final_blow: boolean;
+  security_status: number | null;
+}
+
+export interface KillItem {
+  item_index: number;
+  type_id: number;
+  type_name: string | null;
+  group_id: number | null;
+  category_id: number | null;
+  flag_id: number | null;
+  flag_name: string | null;
+  quantity_dropped: number;
+  quantity_destroyed: number;
+  singleton: number;
+  parent_index: number | null;
+  is_container: boolean;
+  slot: string;
+  price: number;
+  total_value: number;
+}
+
+export interface KillDetail {
+  killmail_id: number;
+  killmail_hash: string;
+  killmail_time: string;
+  victim: {
+    character_id: number | null;
+    character_name: string | null;
+    corporation_id: number | null;
+    corporation_name: string | null;
+    alliance_id: number | null;
+    alliance_name: string | null;
+    ship_type_id: number;
+    ship_name: string | null;
+    ship_group_id: number | null;
+    ship_group_name: string | null;
+    damage_taken: number;
+    ship_price: number;
+  };
+  solar_system_id: number;
+  solar_system_name: string | null;
+  solar_system_security: number | null;
+  constellation_id: number | null;
+  constellation_name: string | null;
+  region_id: number | null;
+  region_name: string | null;
+  position_x: number | null;
+  position_y: number | null;
+  position_z: number | null;
+  location: unknown;
+  total_value: number;
+  fitted_value: number;
+  dropped_value: number;
+  destroyed_value: number;
+  points: number;
+  attacker_count: number;
+  is_npc: boolean;
+  is_solo: boolean;
+  total_damage: number;
+  attackers: Attacker[];
+  items: KillItem[];
+  siblings: Array<Record<string, unknown>>;
+}
+
+export interface TopKill {
+  killID: number;
+  value: number;
+  shipID: number;
+  victimName: string | null;
+  systemID: number;
+  time: string;
+}
+
+export interface Top10Response {
+  window: string;
+  generatedAt: string;
+  sampleSize: number;
+  topValue: TopKill[];
+}
+
+export interface UniversalHit {
+  id: string;
+  name: string;
+  type: string;
+  ticker: string | null;
+}
+
+export interface SearchResponse {
+  hits: UniversalHit[];
+  query: string;
+  processingTimeMs: number;
+  total: number;
+  entityCounts: Record<string, number>;
+}
+
+export type EntityKind = 'character' | 'corporation' | 'alliance' | 'system';
+export type EntitySide = 'kills' | 'losses';
