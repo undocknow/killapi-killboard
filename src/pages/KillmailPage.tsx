@@ -309,7 +309,7 @@ function VictimCompact({ detail, names }: { detail: KillDetail; names: NameMap }
 }
 
 function attackerName(attacker: Attacker, names: NameMap): string {
-  return names[attacker.character_id ?? -1] || attacker.character_name || (attacker.character_id !== null ? `Character ${attacker.character_id}` : 'Unknown attacker');
+  return attacker.character_name || names[attacker.character_id ?? -1] || (attacker.character_id !== null ? `Character ${attacker.character_id}` : attacker.ship_name || names[attacker.ship_type_id ?? -1] || 'NPC');
 }
 
 function FeaturedAttacker({ attacker, badge, className, total, names }: { attacker: Attacker; badge: string; className: string; total: number; names: NameMap }) {

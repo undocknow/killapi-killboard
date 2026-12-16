@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --bg: #080c13;
-  --surface: rgba(12, 17, 25, .9);
+  --surface: rgba(12, 17, 25, .94);
   --surface-raised: #151e2b;
   --surface-soft: #0a111b;
   --text: #edf2f7;
@@ -19,9 +19,9 @@
   --sans: "Exo 2", "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; font-size: 20px !important; }
 body { margin: 0; background: var(--bg) url('/background.webp') center top / cover fixed; color: var(--text); font-family: var(--sans); line-height: 1.45; }
-body::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(4, 8, 14, .95), rgba(4, 8, 14, .72) 45%, rgba(4, 8, 14, .9)); }
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(4, 8, 14, .97), rgba(4, 8, 14, .86) 45%, rgba(4, 8, 14, .95)); }
 a { color: inherit; text-decoration: none; }
 button, input, select { font: inherit; }
 button { cursor: pointer; }

@@ -125,6 +125,7 @@ export interface TopKill {
   killID: number;
   value: number;
   shipID: number;
+  shipName: string | null;
   victimName: string | null;
   systemID: number;
   time: string;

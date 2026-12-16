@@ -60,7 +60,7 @@ function TopRankCard({ title, entries }: { title: string; entries: RankEntry[] }
 }
 
 function ValuableCard({ kill, summary, names }: { kill: TopKill; summary?: KillSummary; names: NameMap }) {
-  const name = names[kill.shipID] || summary?.ship_name || kill.victimName || `Ship ${kill.shipID}`;
+  const name = kill.shipName || names[kill.shipID] || summary?.ship_name || kill.victimName || `Ship ${kill.shipID}`;
   const victim = summary && summary.victim_character_id ? names[summary.victim_character_id] || summary.victim_character_name || kill.victimName || `Ship ${kill.shipID}` : kill.victimName || `Ship ${kill.shipID}`;
   const corporation = summary?.victim_corporation_id ? names[summary.victim_corporation_id] || summary.victim_corporation_name || `Corporation ${summary.victim_corporation_id}` : '';
   return (

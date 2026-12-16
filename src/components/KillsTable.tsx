@@ -45,9 +45,9 @@ export function KillsTable({ kills, loading = false, error = '', compact = false
         const shipGroup = kill.ship_group_name || names[kill.ship_group_id ?? -1] || `Ship type ${kill.ship_type_id}`;
         const victimName = kill.victim_character_name || names[kill.victim_character_id ?? -1] || (kill.victim_character_id ? `Character ${kill.victim_character_id}` : kill.is_npc ? 'NPC' : 'Unknown victim');
         const victimCorp = kill.victim_corporation_name || names[kill.victim_corporation_id ?? -1] || (kill.victim_alliance_id ? kill.victim_alliance_name || names[kill.victim_alliance_id ?? -1] || `Alliance ${kill.victim_alliance_id}` : 'No corporation');
-        const finalName = kill.final_blow_character_name || names[kill.final_blow_character_id ?? -1] || (kill.final_blow_character_id ? `Character ${kill.final_blow_character_id}` : 'Unknown attacker');
-        const finalCorp = kill.final_blow_corporation_name || names[kill.final_blow_corporation_id ?? -1] || (kill.final_blow_alliance_id ? kill.final_blow_alliance_name || names[kill.final_blow_alliance_id ?? -1] || `Alliance ${kill.final_blow_alliance_id}` : 'Unknown corporation');
         const finalShip = kill.final_blow_ship_name || names[kill.final_blow_ship_type_id ?? -1];
+        const finalName = kill.final_blow_character_name || names[kill.final_blow_character_id ?? -1] || (kill.final_blow_character_id ? `Character ${kill.final_blow_character_id}` : finalShip || (kill.is_npc ? 'NPC' : 'Unknown attacker'));
+        const finalCorp = kill.final_blow_corporation_name || names[kill.final_blow_corporation_id ?? -1] || (kill.final_blow_alliance_id ? kill.final_blow_alliance_name || names[kill.final_blow_alliance_id ?? -1] || `Alliance ${kill.final_blow_alliance_id}` : 'Unknown corporation');
         const systemName = kill.solar_system_name || names[kill.solar_system_id] || `System ${kill.solar_system_id}`;
         const regionName = kill.region_name || names[kill.region_id ?? -1] || 'Unknown region';
         const shipImageUrl = shipImage(kill.ship_type_id, 40);
