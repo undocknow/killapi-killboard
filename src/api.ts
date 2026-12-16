@@ -55,10 +55,22 @@ export async function apiText(path: string): Promise<string> {
   return response.text();
 }
 
+const FILTER_ALIASES: Record<string, string> = {
+  character_id: 'character',
+  corporation_id: 'corporation',
+  alliance_id: 'alliance',
+  faction_id: 'faction',
+  ship_type_id: 'ship_type',
+  ship_group_id: 'ship_group',
+  system_id: 'system',
+  constellation_id: 'constellation',
+  region_id: 'region',
+};
+
 export function fetchKills(params: Record<string, string | number | undefined> = {}): Promise<KillListResponse> {
   const query = new URLSearchParams();
   Object.entries({ limit: 50, ...params }).forEach(([key, value]) => {
-    if (value !== undefined && String(value) !== '') query.set(key, String(value));
+    if (value !== undefined && String(value) !== '') query.set(FILTER_ALIASES[key] || key, String(value));
   });
   return api<KillListResponse>(`/api/killmails?${query}`);
 }

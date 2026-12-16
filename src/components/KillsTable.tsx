@@ -22,9 +22,16 @@ function Identity({ characterId, name, corporation, ship }: { characterId: numbe
 
 export function KillsTable({ kills, loading = false, error = '', compact = false }: { kills: KillSummary[]; loading?: boolean; error?: string; compact?: boolean }) {
   const ids = useMemo(() => kills.flatMap((kill) => [
-    kill.ship_type_id, kill.ship_group_id, kill.victim_character_id, kill.victim_corporation_id, kill.victim_alliance_id,
-    kill.final_blow_character_id, kill.final_blow_corporation_id, kill.final_blow_alliance_id, kill.final_blow_ship_type_id,
-    kill.solar_system_id, kill.region_id,
+    kill.ship_name ? null : kill.ship_type_id,
+    kill.victim_character_name ? null : kill.victim_character_id,
+    kill.victim_corporation_name ? null : kill.victim_corporation_id,
+    kill.victim_alliance_name ? null : kill.victim_alliance_id,
+    kill.final_blow_character_name ? null : kill.final_blow_character_id,
+    kill.final_blow_corporation_name ? null : kill.final_blow_corporation_id,
+    kill.final_blow_alliance_name ? null : kill.final_blow_alliance_id,
+    kill.final_blow_ship_name ? null : kill.final_blow_ship_type_id,
+    kill.solar_system_name ? null : kill.solar_system_id,
+    kill.region_name ? null : kill.region_id,
   ]), [kills]);
   const names = useEntityNames(ids);
   if (loading) return <Loading label="Loading killmails…" />;
@@ -34,15 +41,15 @@ export function KillsTable({ kills, loading = false, error = '', compact = false
     <div className={compact ? 'kill-rows compact' : 'kill-rows'}>
       <div className="kill-head"><span>Ship</span><span>Victim</span><span>Final Blow</span><span>Location</span><span>Details</span></div>
       {kills.map((kill, index) => {
-        const shipName = names[kill.ship_type_id] || kill.ship_name || 'Unknown ship';
+        const shipName = kill.ship_name || names[kill.ship_type_id] || 'Unknown ship';
         const shipGroup = kill.ship_group_name || names[kill.ship_group_id ?? -1] || `Ship type ${kill.ship_type_id}`;
-        const victimName = names[kill.victim_character_id ?? -1] || kill.victim_character_name || (kill.victim_character_id ? `Character ${kill.victim_character_id}` : kill.is_npc ? 'NPC' : 'Unknown victim');
-        const victimCorp = names[kill.victim_corporation_id ?? -1] || kill.victim_corporation_name || (kill.victim_alliance_id ? names[kill.victim_alliance_id ?? -1] || kill.victim_alliance_name || `Alliance ${kill.victim_alliance_id}` : 'No corporation');
-        const finalName = names[kill.final_blow_character_id ?? -1] || kill.final_blow_character_name || (kill.final_blow_character_id ? `Character ${kill.final_blow_character_id}` : 'Unknown attacker');
-        const finalCorp = names[kill.final_blow_corporation_id ?? -1] || kill.final_blow_corporation_name || (kill.final_blow_alliance_id ? names[kill.final_blow_alliance_id ?? -1] || kill.final_blow_alliance_name || `Alliance ${kill.final_blow_alliance_id}` : 'Unknown corporation');
-        const finalShip = names[kill.final_blow_ship_type_id ?? -1] || kill.final_blow_ship_name;
-        const systemName = names[kill.solar_system_id] || kill.solar_system_name || `System ${kill.solar_system_id}`;
-        const regionName = names[kill.region_id ?? -1] || kill.region_name || 'Unknown region';
+        const victimName = kill.victim_character_name || names[kill.victim_character_id ?? -1] || (kill.victim_character_id ? `Character ${kill.victim_character_id}` : kill.is_npc ? 'NPC' : 'Unknown victim');
+        const victimCorp = kill.victim_corporation_name || names[kill.victim_corporation_id ?? -1] || (kill.victim_alliance_id ? kill.victim_alliance_name || names[kill.victim_alliance_id ?? -1] || `Alliance ${kill.victim_alliance_id}` : 'No corporation');
+        const finalName = kill.final_blow_character_name || names[kill.final_blow_character_id ?? -1] || (kill.final_blow_character_id ? `Character ${kill.final_blow_character_id}` : 'Unknown attacker');
+        const finalCorp = kill.final_blow_corporation_name || names[kill.final_blow_corporation_id ?? -1] || (kill.final_blow_alliance_id ? kill.final_blow_alliance_name || names[kill.final_blow_alliance_id ?? -1] || `Alliance ${kill.final_blow_alliance_id}` : 'Unknown corporation');
+        const finalShip = kill.final_blow_ship_name || names[kill.final_blow_ship_type_id ?? -1];
+        const systemName = kill.solar_system_name || names[kill.solar_system_id] || `System ${kill.solar_system_id}`;
+        const regionName = kill.region_name || names[kill.region_id ?? -1] || 'Unknown region';
         const shipImageUrl = shipImage(kill.ship_type_id, 40);
         return (
           <article className={`kill-row${index % 2 ? ' alternate' : ''}`} key={kill.killmail_id} data-kill-id={kill.killmail_id}>

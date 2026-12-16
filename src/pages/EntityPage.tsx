@@ -121,7 +121,15 @@ export function EntityPage() {
   };
 
   const kills = response?.data || [];
-  const nameIds = useMemo(() => kills.flatMap((kill) => [kill.victim_character_id, kill.victim_corporation_id, kill.victim_alliance_id, kill.solar_system_id]), [kills]);
+  const nameIds = useMemo(() => [
+    id ? Number(id) : null,
+    ...kills.flatMap((kill) => [
+      kill.victim_character_name ? null : kill.victim_character_id,
+      kill.victim_corporation_name ? null : kill.victim_corporation_id,
+      kill.victim_alliance_name ? null : kill.victim_alliance_id,
+      kill.solar_system_name ? null : kill.solar_system_id,
+    ]),
+  ], [id, kills]);
   const names = useEntityNames(nameIds);
   const entityName = kind && id ? names[Number(id)] || firstEntityName(kills, kind, id) : null;
   const heading = entityName || (kind ? `${labels[kind]} ${id || rawId || 'unknown'}` : 'Unknown entity');

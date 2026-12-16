@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 export type NameMap = Record<string, string>;
 
-const CACHE_KEY = 'winterco.entity-names.v1';
+const CACHE_KEY = 'winterco.entity-names.v2';
 const ESI_NAMES_URL = 'https://esi.evetech.net/latest/universe/names/';
 const BATCH_SIZE = 1000;
 const CACHE_LIMIT = 5000;
@@ -36,7 +36,7 @@ async function resolveBatch(ids: number[]): Promise<NameMap> {
     body: JSON.stringify(ids),
   });
   if (response.status === 400 || response.status === 404) {
-    if (ids.length === 1) return {};
+    if (ids.length === 1) return { [ids[0]]: '' };
     const middle = Math.floor(ids.length / 2);
     const [left, right] = await Promise.all([
       resolveBatch(ids.slice(0, middle)),

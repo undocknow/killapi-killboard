@@ -227,10 +227,13 @@ export function BattlePage() {
   const kills = report?.kills || EMPTY_KILLS;
   const teams = report?.teams || EMPTY_TEAMS;
   const nameIds = useMemo(() => {
-    const ids: Array<number | null | undefined> = [report?.anchor.solar_system_id, report?.anchor.region_id];
+    const ids: Array<number | null | undefined> = [
+      report?.anchor.solar_system_name ? null : report?.anchor.solar_system_id,
+      report?.anchor.region_name ? null : report?.anchor.region_id,
+    ];
     for (const kill of kills) {
       const people = [kill.victim, ...(kill.finalBlow ? [kill.finalBlow] : []), ...kill.attackers];
-      for (const person of people) ids.push(person.characterID, person.corporationID, person.allianceID, person.shipTypeID, person.groupID);
+      for (const person of people) ids.push(person.characterID, person.corporationID, person.allianceID, person.shipTypeID);
     }
     for (const team of teams) for (const faction of team.factions) ids.push(faction.id);
     return ids;

@@ -115,7 +115,15 @@ export function HomePage() {
 
   const structureIds = useMemo(() => new Set(kills.filter((kill) => /structure|citadel|fortizar|raitaru|azbel|ath/i.test(kill.ship_group_name || '')).map((kill) => kill.ship_type_id)), [kills]);
   const nameIds = useMemo(() => [
-    ...kills.flatMap((kill) => [kill.victim_character_id, kill.victim_corporation_id, kill.victim_alliance_id, kill.victim_faction_id, kill.ship_type_id, kill.solar_system_id, kill.region_id]),
+    ...kills.flatMap((kill) => [
+      kill.victim_character_name ? null : kill.victim_character_id,
+      kill.victim_corporation_name ? null : kill.victim_corporation_id,
+      kill.victim_alliance_name ? null : kill.victim_alliance_id,
+      kill.victim_faction_id,
+      kill.ship_name ? null : kill.ship_type_id,
+      kill.solar_system_name ? null : kill.solar_system_id,
+      kill.region_name ? null : kill.region_id,
+    ]),
     ...(top?.topValue || []).map((kill) => kill.shipID),
   ], [kills, top]);
   const names = useEntityNames(nameIds);

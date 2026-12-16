@@ -44,8 +44,8 @@ function asString(value: unknown): string | null {
 }
 
 function typeLabel(name: string | null, id: number | null, fallback: string, names: NameMap = {}): string {
-  if (id !== null && names[id]) return names[id];
   if (name) return name;
+  if (id !== null && names[id]) return names[id];
   return id !== null ? `${fallback} ${id}` : `Unknown ${fallback.toLowerCase()}`;
 }
 
@@ -408,10 +408,22 @@ export function KillmailPage() {
   const detailIds = useMemo(() => {
     if (!detail) return [];
     return [
-      detail.victim.character_id, detail.victim.corporation_id, detail.victim.alliance_id, detail.victim.ship_type_id,
-      detail.solar_system_id, detail.constellation_id, detail.region_id, asNumber(detail.location),
-      ...detail.attackers.flatMap((attacker) => [attacker.character_id, attacker.corporation_id, attacker.alliance_id, attacker.ship_type_id, attacker.weapon_type_id]),
-      ...detail.items.map((item) => item.type_id),
+      detail.victim.character_name ? null : detail.victim.character_id,
+      detail.victim.corporation_name ? null : detail.victim.corporation_id,
+      detail.victim.alliance_name ? null : detail.victim.alliance_id,
+      detail.victim.ship_name ? null : detail.victim.ship_type_id,
+      detail.solar_system_name ? null : detail.solar_system_id,
+      detail.constellation_name ? null : detail.constellation_id,
+      detail.region_name ? null : detail.region_id,
+      asNumber(detail.location),
+      ...detail.attackers.flatMap((attacker) => [
+        attacker.character_name ? null : attacker.character_id,
+        attacker.corporation_name ? null : attacker.corporation_id,
+        attacker.alliance_name ? null : attacker.alliance_id,
+        attacker.ship_name ? null : attacker.ship_type_id,
+        attacker.weapon_name ? null : attacker.weapon_type_id,
+      ]),
+      ...detail.items.filter((item) => !item.type_name).map((item) => item.type_id),
       ...detail.siblings.map((sibling) => asNumber(sibling.ship_type_id)),
     ];
   }, [detail]);
