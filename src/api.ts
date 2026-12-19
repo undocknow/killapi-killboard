@@ -13,7 +13,6 @@ import type {
   StoreStatus,
   Top10Response,
 } from './types';
-import { normalizeEntityKills } from './entityKills';
 
 const STORAGE_KEY = 'killapi-killboard.api-base';
 const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://killapi.example.com').replace(/\/+$/, '');
@@ -80,11 +79,13 @@ export function fetchKills(params: Record<string, string | number | undefined> =
   return api<KillListResponse>(`/api/killmails?${query}`);
 }
 
-export async function fetchEntityKills(kind: EntityKind, id: string, side: EntitySide, before?: string): Promise<KillListResponse> {
-  const prefix = kind === 'system' ? 'sde/systems' : `${kind}s`;
-  const cursor = before ? `&before=${encodeURIComponent(before)}` : '';
-  const response = await api<KillListResponse | EsiKillListResponse | EsiKillmail[]>(`/api/${prefix}/${id}/${side}?limit=50${cursor}`);
-  return normalizeEntityKills(response);
+export function fetchEntityKills(kind: EntityKind, id: string, side: EntitySide, before?: string): Promise<KillListResponse> {
+  return fetchKills({
+    [kind]: id,
+    role: side === 'losses' ? 'victim' : 'attacker',
+    limit: 50,
+    before,
+  });
 }
 
 export function fetchTop10(): Promise<Top10Response> {
