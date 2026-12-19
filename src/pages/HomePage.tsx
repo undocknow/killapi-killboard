@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, MapPin, Search } from 'lucide-react';
 import { fetchKills, fetchTop10 } from '../api';
-import { startStream, type StreamStatus } from '../stream';
+import { startStream, type StreamEvent, type StreamStatus } from '../stream';
 import { characterImage, entityImage, formatIsk, formatNumber, shipImage, shipRender } from '../format';
 import type { KillSummary, Top10Response, TopKill } from '../types';
 import { KillsTable } from '../components/KillsTable';
@@ -87,11 +87,58 @@ function ValuableCard({ kill, summary, names }: { kill: TopKill; summary?: KillS
   );
 }
 
+function streamKill(event: StreamEvent): KillSummary | null {
+  const object = (value: unknown): Record<string, unknown> => value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  const number = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) ? value : null;
+  const eventData = object(event.data);
+  const summary = object(eventData.summary);
+  const victim = object(summary.victim);
+  const finalBlow = object(summary.final_blow);
+  const id = number(summary.killmail_id) ?? number(eventData.killmail_id);
+  const shipTypeId = number(victim.ship_type_id);
+  if (id === null || shipTypeId === null) return null;
+  return {
+    killmail_id: id,
+    killmail_hash: String(summary.killmail_hash ?? eventData.killmail_hash ?? ''),
+    killmail_time: String(summary.killmail_time ?? ''),
+    total_value: number(summary.total_value),
+    attacker_count: number(summary.attackers_count) ?? 0,
+    is_npc: Boolean(summary.npc_only),
+    is_solo: Boolean(summary.solo),
+    ship_type_id: shipTypeId,
+    ship_name: null,
+    ship_group_id: number(summary.ship_group),
+    ship_group_name: null,
+    ship_market_path: null,
+    meta_group_id: null,
+    victim_character_id: number(victim.character_id),
+    victim_character_name: null,
+    victim_corporation_id: number(victim.corporation_id),
+    victim_corporation_name: null,
+    victim_alliance_id: number(victim.alliance_id),
+    victim_alliance_name: null,
+    victim_faction_id: number(victim.faction_id),
+    final_blow_character_id: number(finalBlow.character_id),
+    final_blow_character_name: null,
+    final_blow_corporation_id: number(finalBlow.corporation_id),
+    final_blow_corporation_name: null,
+    final_blow_alliance_id: number(finalBlow.alliance_id),
+    final_blow_alliance_name: null,
+    final_blow_ship_type_id: number(finalBlow.ship_type_id),
+    final_blow_ship_name: null,
+    solar_system_id: number(summary.solar_system_id) ?? 0,
+    solar_system_name: null,
+    solar_system_security: null,
+    region_id: number(summary.region_id),
+    region_name: null,
+  };
+}
+
 function dayLabel(value: string): string {
   const date = new Date(value);
   const day = date.getUTCDate();
   const suffix = day % 10 === 1 && day % 100 !== 11 ? 'st' : day % 10 === 2 && day % 100 !== 12 ? 'nd' : day % 10 === 3 && day % 100 !== 13 ? 'rd' : 'th';
-  return `${day}${suffix} ${date.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })}`;
+  return `${day}${suffix} ${date.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })} ${date.getUTCFullYear()}`;
 }
 
 export function HomePage() {
@@ -101,7 +148,6 @@ export function HomePage() {
   const [showFilters, setShowFilters] = useState(false);
   const [selectedDate, setSelectedDate] = useState('');
   const [liveStatus, setLiveStatus] = useState<StreamStatus>('connecting');
-  const lastLiveRefresh = useRef(0);
   const [kills, setKills] = useState<KillSummary[]>([]);
   const [top, setTop] = useState<Top10Response | null>(null);
   const [loading, setLoading] = useState(true);
@@ -133,15 +179,14 @@ export function HomePage() {
 
   useEffect(() => startStream({
     protocol: 'native',
-    onEvent: () => {
+    onEvent: (event) => {
       if (cursor || selectedDate || filter !== 'all') return;
-      const now = Date.now();
-      if (now - lastLiveRefresh.current < 1_500) return;
-      lastLiveRefresh.current = now;
-      void load();
+      const next = streamKill(event);
+      if (!next) return;
+      setKills((current) => [next, ...current.filter((kill) => kill.killmail_id !== next.killmail_id)].slice(0, limit));
     },
     onStatus: setLiveStatus,
-  }), [cursor, selectedDate, filter, load]);
+  }), [cursor, selectedDate, filter, limit]);
 
   const structureIds = useMemo(() => new Set(kills.filter((kill) => /structure|citadel|fortizar|raitaru|azbel|ath/i.test(kill.ship_group_name || '')).map((kill) => kill.ship_type_id)), [kills]);
   const nameIds = useMemo(() => [

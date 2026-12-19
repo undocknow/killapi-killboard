@@ -7,13 +7,13 @@ import type { KillSummary } from '../types';
 import { EmptyState, ErrorState, Loading } from './PageState';
 
 function Identity({ characterId, name, corporationId, corporation, allianceId, alliance, ship }: { characterId: number | null; name: string; corporationId: number | null; corporation: string; allianceId: number | null; alliance: string | null; ship?: string | null }) {
-  const portrait = characterImage(characterId, 40);
+  const portrait = characterImage(characterId, 48);
   return (
     <div className="kill-identity">
-      <span className="kill-portrait">{portrait && <img src={portrait} alt="" width="40" height="40" loading="lazy" />}</span>
+      <span className="kill-portrait">{portrait && <img src={portrait} alt="" width="48" height="48" loading="lazy" />}</span>
       {(corporationId || allianceId) && <div className="kill-identity-badges">
-        {corporationId && <Link to={`/entity/corporation/${corporationId}`} aria-label={`Corporation: ${corporation}`}><img src={entityImage('corporation', corporationId, 19)} alt="" width="19" height="19" loading="lazy" /></Link>}
-        {allianceId && <Link to={`/entity/alliance/${allianceId}`} aria-label={`Alliance: ${alliance || `Alliance ${allianceId}`}`}><img src={entityImage('alliance', allianceId, 19)} alt="" width="19" height="19" loading="lazy" /></Link>}
+        {corporationId && <Link to={`/entity/corporation/${corporationId}`} aria-label={`Corporation: ${corporation}`}><img src={entityImage('corporation', corporationId, 24)} alt="" width="24" height="24" loading="lazy" /></Link>}
+        {allianceId && <Link to={`/entity/alliance/${allianceId}`} aria-label={`Alliance: ${alliance || `Alliance ${allianceId}`}`}><img src={entityImage('alliance', allianceId, 24)} alt="" width="24" height="24" loading="lazy" /></Link>}
       </div>}
       <div className="kill-identity-copy">
         {characterId ? <Link className="identity-primary" to={`/entity/character/${characterId}`}>{name}</Link> : <span className={name === 'Unknown corporation' ? 'identity-placeholder' : 'identity-primary'}>{name}</span>}
@@ -47,7 +47,7 @@ export function KillsTable({ kills, loading = false, error = '', compact = false
       <div className="kill-head"><span>Ship</span><span>Victim</span><span>Final Blow</span><span>Location</span><span>Details</span></div>
       {kills.map((kill, index) => {
         const shipName = kill.ship_name || names[kill.ship_type_id] || 'Unknown ship';
-        const shipGroup = kill.ship_group_name || names[kill.ship_group_id ?? -1] || `Ship type ${kill.ship_type_id}`;
+        const shipGroup = kill.ship_group_name === shipName ? null : kill.ship_group_name || names[kill.ship_group_id ?? -1] || `Ship type ${kill.ship_type_id}`;
         const victimName = kill.victim_character_name || names[kill.victim_character_id ?? -1] || (kill.victim_character_id ? `Character ${kill.victim_character_id}` : kill.is_npc ? 'NPC' : 'Unknown victim');
         const victimCorp = kill.victim_corporation_name || names[kill.victim_corporation_id ?? -1] || (kill.victim_corporation_id ? `Corporation ${kill.victim_corporation_id}` : 'No corporation');
         const victimAlliance = kill.victim_alliance_name || names[kill.victim_alliance_id ?? -1] || (kill.victim_alliance_id ? `Alliance ${kill.victim_alliance_id}` : null);
@@ -57,25 +57,26 @@ export function KillsTable({ kills, loading = false, error = '', compact = false
         const finalAlliance = kill.final_blow_alliance_name || names[kill.final_blow_alliance_id ?? -1] || (kill.final_blow_alliance_id ? `Alliance ${kill.final_blow_alliance_id}` : null);
         const systemName = kill.solar_system_name || names[kill.solar_system_id] || `System ${kill.solar_system_id}`;
         const regionName = kill.region_name || names[kill.region_id ?? -1] || 'Unknown region';
-        const shipImageUrl = shipImage(kill.ship_type_id, 40);
+        const shipImageUrl = shipImage(kill.ship_type_id, 48);
+        const valueLabel = kill.total_value === null ? '—' : formatIsk(kill.total_value);
         return (
           <article className={`kill-row${index % 2 ? ' alternate' : ''}`} key={kill.killmail_id} data-kill-id={kill.killmail_id}>
-            <Link className="kill-row-overlay" to={`/killmail/${kill.killmail_id}`} aria-label={`Killmail: ${shipName} — ${formatIsk(kill.total_value)}`} />
+            <Link className="kill-row-overlay" to={`/killmail/${kill.killmail_id}`} aria-label={`Killmail: ${shipName} — ${valueLabel}`} />
             <div className="kill-ship">
-              {shipImageUrl ? <Link className="kill-portrait" to={`/killmail/${kill.killmail_id}`}><img src={shipImageUrl} alt={shipName} width="40" height="40" loading="lazy" /></Link> : <span className="kill-portrait kill-image-empty" />}
+              {shipImageUrl ? <Link className="kill-portrait" to={`/killmail/${kill.killmail_id}`}><img src={shipImageUrl} alt={shipName} width="48" height="48" loading="lazy" /></Link> : <span className="kill-portrait kill-image-empty" />}
               <div className="kill-ship-copy">
                 <Link to={`/killmail/${kill.killmail_id}`}>{shipName}</Link>
-                <span className="kill-ship-group">{shipGroup}</span>
-                <span className="kill-ship-isk">{formatIsk(kill.total_value)}</span>
+                {shipGroup && <span className="kill-ship-group">{shipGroup}</span>}
+                <span className="kill-ship-isk">{valueLabel}</span>
                 <span className="kill-mobile-summary">{victimName} · {victimCorp}</span>
-                <span className="kill-mobile-isk">{formatIsk(kill.total_value)}</span>
+                <span className="kill-mobile-isk">{valueLabel}</span>
               </div>
             </div>
             <Identity characterId={kill.victim_character_id} name={victimName} corporationId={kill.victim_corporation_id} corporation={victimCorp} allianceId={kill.victim_alliance_id} alliance={victimAlliance} />
             <Identity characterId={kill.final_blow_character_id} name={finalName} corporationId={kill.final_blow_corporation_id} corporation={finalCorp} allianceId={kill.final_blow_alliance_id} alliance={finalAlliance} ship={finalShip} />
             <div className="kill-location">
               <span className="kill-location-icon"><MapPin size={14} aria-hidden="true" /></span>
-              <div><span><em className={securityClass(kill.solar_system_security)}>{kill.solar_system_security?.toFixed(1) ?? '—'}</em> <Link to={`/entity/system/${kill.solar_system_id}`}>{systemName}</Link></span><span className="kill-region">{regionName}</span></div>
+              <div><span className="kill-system-line"><Link to={`/entity/system/${kill.solar_system_id}`}>{systemName}</Link><em className={`security-${securityClass(kill.solar_system_security)}`}>{kill.solar_system_security?.toFixed(1) ?? '—'}</em></span><span className="kill-region">{regionName}</span></div>
             </div>
             <div className="kill-details"><span>{relativeTime(kill.killmail_time)}</span><span className="kill-attacker-count"><Users size={12} aria-hidden="true" />{formatNumber(kill.attacker_count)}</span></div>
           </article>

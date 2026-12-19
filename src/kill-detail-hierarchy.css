@@ -304,3 +304,115 @@
     gap: 6px;
   }
 }
+
+.kill-ship .kill-portrait,
+.kill-identity .kill-portrait {
+  width: 48px;
+  height: 48px;
+}
+
+.kill-identity-badges a,
+.kill-identity-badges img {
+  width: 24px;
+  height: 24px;
+}
+
+.kill-identity-copy {
+  min-height: 68px;
+  align-content: center;
+}
+
+.kill-system-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kill-system-line em {
+  flex: none;
+}
+
+.kill-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kill-toolbar-left {
+  flex: 1;
+}
+
+.kill-day-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.kill-toolbar > .kill-pager {
+  margin-left: auto;
+}
+
+.live-stream-status {
+  width: 8px;
+  height: 8px;
+  justify-content: center;
+  gap: 0;
+  font-size: 0;
+}
+
+.live-stream-status i {
+  display: block;
+  flex: none;
+}
+
+.kill-detail .kill-attacker-inner {
+  min-height: 72px;
+}
+
+.kill-detail .kill-attacker-inner > a,
+.kill-detail .kill-attacker-inner > img {
+  width: 64px;
+  height: 64px;
+}
+
+.kill-detail .kill-attacker-info {
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, auto));
+  align-content: center;
+  row-gap: 2px;
+}
+
+.kill-detail .kill-featured-label-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kill-detail .kill-featured-ship-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: contain;
+}
+
+@media (max-width: 767px) {
+  .kill-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .kill-toolbar-left {
+    flex: 1 1 100%;
+  }
+
+  .kill-day-controls {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .kill-toolbar > .kill-pager {
+    margin-left: 0;
+  }
+}

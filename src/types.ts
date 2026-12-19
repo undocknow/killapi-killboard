@@ -2,7 +2,7 @@ export interface KillSummary {
   killmail_id: number;
   killmail_hash: string;
   killmail_time: string;
-  total_value: number;
+  total_value: number | null;
   attacker_count: number;
   is_npc: boolean;
   is_solo: boolean;
