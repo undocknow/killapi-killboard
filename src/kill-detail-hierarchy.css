@@ -113,7 +113,82 @@
   display: none;
 }
 
+/* Let the page background image fade into the content edge. */
+.page-content {
+  background: linear-gradient(90deg, rgba(8, 12, 19, .96), #080c13 3%, #080c13 97%, rgba(8, 12, 19, .96));
+  box-shadow: 0 0 72px 20px rgba(8, 12, 19, .9);
+}
+
+.kill-detail .kill-hero-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.kill-detail .kill-hero-intro {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.kill-detail .kill-hero-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 440px;
+  margin-left: auto;
+}
+
+.kill-detail .kill-hero-tiles {
+  width: min(100%, 900px);
+  margin-left: auto;
+}
+
+.kill-detail .kill-items-heading button:nth-child(3),
+.kill-detail .kill-items-heading button:nth-child(4),
+.kill-detail .kill-items-heading button:nth-child(5),
+.kill-detail .kill-items-grid > span:nth-child(3),
+.kill-detail .kill-items-grid > span:nth-child(4),
+.kill-detail .kill-items-grid > em:nth-child(3),
+.kill-detail .kill-items-grid > em:nth-child(4) {
+  text-align: right;
+}
+
+.kill-detail .kill-items-heading button:nth-child(3),
+.kill-detail .kill-items-heading button:nth-child(4),
+.kill-detail .kill-items-heading button:nth-child(5) {
+  justify-self: end;
+  width: 100%;
+}
+
+.kill-detail .kill-attacker-weapon {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.kill-detail .kill-victim-card {
+  width: min(100%, 300px);
+}
+
+.kill-detail .kill-victim-name {
+  right: 12px;
+}
+
 @media (max-width: 600px) {
+  .kill-detail .kill-hero-top {
+    display: block;
+  }
+
+  .kill-detail .kill-hero-actions {
+    max-width: none;
+    margin-top: 12px;
+  }
+
+  .kill-detail .kill-hero-tiles {
+    width: 100%;
+  }
+
   .kill-detail .kill-items-grid {
     grid-template-columns: 24px minmax(0, 1fr) 76px 90px 92px;
     gap: 6px;
