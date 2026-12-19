@@ -12,8 +12,8 @@ export function entityKillSummary(kill: EsiKillmail): KillSummary {
     is_solo: kill.zkb?.solo ?? false,
     ship_type_id: kill.victim.ship_type_id ?? 0,
     ship_name: null,
-    ship_group_id: null,
-    ship_group_name: null,
+    ship_group_id: kill.victim.ship_group_id ?? null,
+    ship_group_name: kill.victim.ship_group_name ?? null,
     ship_market_path: null,
     meta_group_id: null,
     victim_character_id: kill.victim.character_id ?? null,
@@ -32,10 +32,10 @@ export function entityKillSummary(kill: EsiKillmail): KillSummary {
     final_blow_ship_type_id: finalBlow?.ship_type_id ?? null,
     final_blow_ship_name: null,
     solar_system_id: kill.solar_system_id,
-    solar_system_name: null,
-    solar_system_security: null,
-    region_id: null,
-    region_name: null,
+    solar_system_name: kill.solar_system_name ?? null,
+    solar_system_security: kill.solar_system_security ?? null,
+    region_id: kill.region_id ?? null,
+    region_name: kill.region_name ?? null,
   };
 }
 

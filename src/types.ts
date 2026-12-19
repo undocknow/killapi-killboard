@@ -220,6 +220,8 @@ export interface EsiVictim {
   alliance_id?: number | null;
   faction_id?: number | null;
   ship_type_id?: number | null;
+  ship_group_id?: number | null;
+  ship_group_name?: string | null;
   damage_taken?: number | null;
 }
 
@@ -228,6 +230,10 @@ export interface EsiKillmail {
   killmail_hash?: string;
   killmail_time: string;
   solar_system_id: number;
+  solar_system_name?: string | null;
+  solar_system_security?: number | null;
+  region_id?: number | null;
+  region_name?: string | null;
   victim: EsiVictim;
   attackers: EsiAttacker[];
   zkb?: {
