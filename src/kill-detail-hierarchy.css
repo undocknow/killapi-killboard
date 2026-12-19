@@ -312,9 +312,17 @@
 }
 
 .kill-identity-badges a,
-.kill-identity-badges img {
+.kill-identity-badges img,
+.kill-identity-badges .kill-badge-placeholder {
+  display: block;
   width: 24px;
   height: 24px;
+}
+
+.kill-identity-copy > .kill-corporation {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .kill-identity-copy {
@@ -336,6 +344,7 @@
 .kill-toolbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
 }
 
@@ -345,12 +354,16 @@
 
 .kill-day-controls {
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
   min-width: 0;
 }
 
 .kill-toolbar > .kill-pager {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
   margin-left: auto;
 }
 

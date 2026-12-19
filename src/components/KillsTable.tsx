@@ -11,13 +11,13 @@ function Identity({ characterId, name, corporationId, corporation, allianceId, a
   return (
     <div className="kill-identity">
       <span className="kill-portrait">{portrait && <img src={portrait} alt="" width="48" height="48" loading="lazy" />}</span>
-      {(corporationId || allianceId) && <div className="kill-identity-badges">
-        {corporationId && <Link to={`/entity/corporation/${corporationId}`} aria-label={`Corporation: ${corporation}`}><img src={entityImage('corporation', corporationId, 24)} alt="" width="24" height="24" loading="lazy" /></Link>}
-        {allianceId && <Link to={`/entity/alliance/${allianceId}`} aria-label={`Alliance: ${alliance || `Alliance ${allianceId}`}`}><img src={entityImage('alliance', allianceId, 24)} alt="" width="24" height="24" loading="lazy" /></Link>}
-      </div>}
+      <div className="kill-identity-badges">
+        {corporationId ? <Link to={`/entity/corporation/${corporationId}`} aria-label={`Corporation: ${corporation}`}><img src={entityImage('corporation', corporationId, 24)} alt="" width="24" height="24" loading="lazy" /></Link> : <span className="kill-badge-placeholder" aria-hidden="true" />}
+        {allianceId ? <Link to={`/entity/alliance/${allianceId}`} aria-label={`Alliance: ${alliance || `Alliance ${allianceId}`}`}><img src={entityImage('alliance', allianceId, 24)} alt="" width="24" height="24" loading="lazy" /></Link> : <span className="kill-badge-placeholder" aria-hidden="true" />}
+      </div>
       <div className="kill-identity-copy">
         {characterId ? <Link className="identity-primary" to={`/entity/character/${characterId}`}>{name}</Link> : <span className={name === 'Unknown corporation' ? 'identity-placeholder' : 'identity-primary'}>{name}</span>}
-        {corporationId ? <Link to={`/entity/corporation/${corporationId}`}>{corporation}</Link> : <span>{corporation}</span>}
+        {corporationId ? <Link className="kill-corporation" to={`/entity/corporation/${corporationId}`}>{corporation}</Link> : <span className="kill-corporation">{corporation}</span>}
         {allianceId && <Link to={`/entity/alliance/${allianceId}`}>{alliance || `Alliance ${allianceId}`}</Link>}
         {ship && <small className="kill-ship-group">{ship}</small>}
       </div>

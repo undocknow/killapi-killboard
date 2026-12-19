@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, MapPin, Search } from 'lucide-react';
-import { fetchKills, fetchTop10 } from '../api';
+import { fetchKills, fetchKill, fetchTop10 } from '../api';
 import { startStream, type StreamEvent, type StreamStatus } from '../stream';
 import { characterImage, entityImage, formatIsk, formatNumber, shipImage, shipRender } from '../format';
-import type { KillSummary, Top10Response, TopKill } from '../types';
+import type { KillDetail, KillSummary, Top10Response, TopKill } from '../types';
 import { KillsTable } from '../components/KillsTable';
 import { useEntityNames, type NameMap } from '../entityNames';
 
@@ -134,11 +134,43 @@ function streamKill(event: StreamEvent): KillSummary | null {
   };
 }
 
+function detailToSummary(detail: KillDetail, previous: KillSummary): KillSummary {
+  const final = detail.attackers.find((attacker) => attacker.final_blow);
+  return {
+    ...previous,
+    total_value: detail.total_value,
+    attacker_count: detail.attacker_count,
+    is_npc: detail.is_npc,
+    is_solo: detail.is_solo,
+    ship_name: detail.victim.ship_name,
+    ship_group_id: detail.victim.ship_group_id,
+    ship_group_name: detail.victim.ship_group_name,
+    victim_character_id: detail.victim.character_id,
+    victim_character_name: detail.victim.character_name,
+    victim_corporation_id: detail.victim.corporation_id,
+    victim_corporation_name: detail.victim.corporation_name,
+    victim_alliance_id: detail.victim.alliance_id,
+    victim_alliance_name: detail.victim.alliance_name,
+    final_blow_character_id: final?.character_id ?? null,
+    final_blow_character_name: final?.character_name ?? null,
+    final_blow_corporation_id: final?.corporation_id ?? null,
+    final_blow_corporation_name: final?.corporation_name ?? null,
+    final_blow_alliance_id: final?.alliance_id ?? null,
+    final_blow_alliance_name: final?.alliance_name ?? null,
+    final_blow_ship_type_id: final?.ship_type_id ?? null,
+    final_blow_ship_name: final?.ship_name ?? null,
+    solar_system_name: detail.solar_system_name,
+    solar_system_security: detail.solar_system_security,
+    region_name: detail.region_name,
+  };
+}
+
 function dayLabel(value: string): string {
   const date = new Date(value);
   const day = date.getUTCDate();
   const suffix = day % 10 === 1 && day % 100 !== 11 ? 'st' : day % 10 === 2 && day % 100 !== 12 ? 'nd' : day % 10 === 3 && day % 100 !== 13 ? 'rd' : 'th';
-  return `${day}${suffix} ${date.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })} ${date.getUTCFullYear()}`;
+  const label = `${day}${suffix} ${date.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })} ${date.getUTCFullYear()}`;
+  return value.slice(0, 10) === new Date().toISOString().slice(0, 10) ? `Today (${label})` : label;
 }
 
 export function HomePage() {
@@ -184,6 +216,9 @@ export function HomePage() {
       const next = streamKill(event);
       if (!next) return;
       setKills((current) => [next, ...current.filter((kill) => kill.killmail_id !== next.killmail_id)].slice(0, limit));
+      void fetchKill(String(next.killmail_id)).then((detail) => {
+        setKills((current) => current.map((kill) => kill.killmail_id === next.killmail_id ? detailToSummary(detail, kill) : kill));
+      }).catch(() => {});
     },
     onStatus: setLiveStatus,
   }), [cursor, selectedDate, filter, limit]);
@@ -216,7 +251,7 @@ export function HomePage() {
   const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: rankTop(top, box.kind, names, box.limit) ?? (kills.length ? rankKills(kills, box.kind, names, box.limit) : []) })), [kills, names, top]);
   const valuable = top?.topValue || [];
   const visibleValuable = valuableTab === 'kills' ? valuable : valuable.filter((kill) => valuableTab === 'ships' ? !structureIds.has(kill.shipID) : structureIds.has(kill.shipID));
-  const dayHeading = selectedDate ? dayLabel(selectedDate) : kills[0] ? (kills[0].killmail_time.slice(0, 10) === new Date().toISOString().slice(0, 10) ? `Today (${dayLabel(kills[0].killmail_time)})` : dayLabel(kills[0].killmail_time)) : 'Latest';
+  const dayHeading = selectedDate ? dayLabel(selectedDate) : kills[0] ? dayLabel(kills[0].killmail_time) : 'Latest';
 
   const changeFilter = (value: string) => { setFilter(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
   const changeLimit = (value: number) => { setLimit(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
