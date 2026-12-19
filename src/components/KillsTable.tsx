@@ -16,7 +16,7 @@ function Identity({ characterId, name, corporationId, corporation, allianceId, a
         {allianceId && <Link to={`/entity/alliance/${allianceId}`} aria-label={`Alliance: ${alliance || `Alliance ${allianceId}`}`}><img src={entityImage('alliance', allianceId, 19)} alt="" width="19" height="19" loading="lazy" /></Link>}
       </div>}
       <div className="kill-identity-copy">
-        {characterId ? <Link className="identity-primary" to={`/entity/character/${characterId}`}>{name}</Link> : <span className="identity-primary">{name}</span>}
+        {characterId ? <Link className="identity-primary" to={`/entity/character/${characterId}`}>{name}</Link> : <span className={name === 'Unknown corporation' ? 'identity-placeholder' : 'identity-primary'}>{name}</span>}
         {corporationId ? <Link to={`/entity/corporation/${corporationId}`}>{corporation}</Link> : <span>{corporation}</span>}
         {allianceId && <Link to={`/entity/alliance/${allianceId}`}>{alliance || `Alliance ${allianceId}`}</Link>}
         {ship && <small className="kill-ship-group">{ship}</small>}

@@ -168,7 +168,31 @@
 }
 
 .kill-detail .kill-victim-card {
-  width: min(100%, 300px);
+  width: min(100%, 320px);
+  flex: 0 1 320px;
+  min-width: 0;
+}
+
+.kill-detail .kill-victim-portrait > img,
+.kill-detail .kill-wheel-background > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kill-detail .kill-wheel-wrap {
+  max-width: none;
+}
+
+.kill-detail .kill-wheel-background > img {
+  object-fit: contain;
+}
+
+.kill-identity-copy > span.identity-placeholder {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .kill-detail .kill-victim-name {
@@ -178,6 +202,7 @@
 .kill-day-controls {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
 
@@ -203,11 +228,18 @@
 .live-stream-status.error { color: var(--color-error); }
 
 .kill-date-picker {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   min-width: 0;
   color: var(--muted);
+  cursor: pointer;
+}
+
+.kill-date-picker > svg,
+.kill-date-picker .kill-day-heading {
+  pointer-events: none;
 }
 
 .kill-date-picker .kill-day-heading {
@@ -220,15 +252,25 @@
 }
 
 .kill-date-picker input {
-  flex: 0 0 112px;
-  width: 112px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   min-width: 0;
-  padding: 3px 4px;
-  border: 1px solid var(--color-border-light);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--color-text-primary);
-  font-size: 11px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kill-date-picker input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
 }
 
 .kill-date-clear {
@@ -243,7 +285,7 @@
 @media (max-width: 600px) {
   .kill-day-controls { flex-wrap: wrap; }
   .kill-date-picker { flex: 1 1 auto; }
-  .kill-date-picker input { flex-basis: 108px; width: 108px; }
+  .kill-date-picker input { width: 100%; }
   .kill-detail .kill-hero-top {
     display: block;
   }

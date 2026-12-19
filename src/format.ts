@@ -44,8 +44,9 @@ export function characterImage(id: number | null | undefined, size = 64): string
 
 export function entityImage(kind: string, id: number | null | undefined, size = 64): string | undefined {
   if (!id) return undefined;
-  if (kind === 'corporation') return `https://images.evetech.net/corporations/${id}/logo?size=${size}`;
-  if (kind === 'alliance') return `https://images.evetech.net/alliances/${id}/logo?size=${size}`;
+  const imageSize = eveImageSize(size);
+  if (kind === 'corporation') return `https://images.evetech.net/corporations/${id}/logo?size=${imageSize}`;
+  if (kind === 'alliance') return `https://images.evetech.net/alliances/${id}/logo?size=${imageSize}`;
   return characterImage(id, size);
 }
 
