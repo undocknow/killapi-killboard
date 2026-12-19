@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, MapPin, Search } from 'lucide-react';
 import { fetchKills, fetchTop10 } from '../api';
@@ -101,6 +101,7 @@ export function HomePage() {
   const [showFilters, setShowFilters] = useState(false);
   const [selectedDate, setSelectedDate] = useState('');
   const [liveStatus, setLiveStatus] = useState<StreamStatus>('connecting');
+  const lastLiveRefresh = useRef(0);
   const [kills, setKills] = useState<KillSummary[]>([]);
   const [top, setTop] = useState<Top10Response | null>(null);
   const [loading, setLoading] = useState(true);
@@ -132,15 +133,15 @@ export function HomePage() {
 
   useEffect(() => startStream({
     protocol: 'native',
-    include: 'summary',
-    onEvent: (event) => {
+    onEvent: () => {
       if (cursor || selectedDate || filter !== 'all') return;
-      const summary = (event.data as { summary?: KillSummary } | null)?.summary;
-      if (!summary) return;
-      setKills((current) => [summary, ...current.filter((kill) => kill.killmail_id !== summary.killmail_id)].slice(0, limit));
+      const now = Date.now();
+      if (now - lastLiveRefresh.current < 1_500) return;
+      lastLiveRefresh.current = now;
+      void load();
     },
     onStatus: setLiveStatus,
-  }), [cursor, selectedDate, filter, limit]);
+  }), [cursor, selectedDate, filter, load]);
 
   const structureIds = useMemo(() => new Set(kills.filter((kill) => /structure|citadel|fortizar|raitaru|azbel|ath/i.test(kill.ship_group_name || '')).map((kill) => kill.ship_type_id)), [kills]);
   const nameIds = useMemo(() => [

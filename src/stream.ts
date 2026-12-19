@@ -141,7 +141,7 @@ export function startStream(options: StreamOptions): () => void {
       ? new URL(apiUrl('/v1/stream'))
       : new URL(apiUrl('/api/feed/stream'));
     if (options.protocol === 'native') {
-      url.searchParams.set('since', options.since || '0');
+      if (options.since !== undefined) url.searchParams.set('since', options.since);
       url.searchParams.set('include', options.include || 'summary');
     } else {
       url.searchParams.set('topics', options.topics || 'all');
