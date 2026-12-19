@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CalendarDays, MapPin, Search } from 'lucide-react';
 import { fetchKills, fetchKill, fetchTop10 } from '../api';
 import { startStream, type StreamEvent, type StreamStatus } from '../stream';
-import { characterImage, entityImage, formatIsk, formatNumber, shipImage, shipRender } from '../format';
+import { characterImage, entityImage, formatIsk, formatNumber, formatTime, shipImage, shipRender } from '../format';
 import type { KillDetail, KillSummary, Top10Response, TopKill } from '../types';
 import { KillsTable } from '../components/KillsTable';
 import { useEntityNames, type NameMap } from '../entityNames';
@@ -29,27 +29,6 @@ const homeTopBoxes: Array<{ title: string; kind: RankKind; limit: number }> = [
 
 interface RankEntry { id: number; name: string; count: number; image?: string; href: string; }
 
-function rankKills(kills: KillSummary[], kind: RankKind, names: NameMap, limit: number): RankEntry[] {
-  const entries = new Map<number, RankEntry>();
-  for (const kill of kills) {
-    const id = kind === 'character' ? kill.victim_character_id
-      : kind === 'corporation' ? kill.victim_corporation_id
-        : kind === 'alliance' ? kill.victim_alliance_id
-          : kind === 'faction' ? kill.victim_faction_id
-            : kind === 'ship' ? kill.ship_type_id
-              : kind === 'system' ? kill.solar_system_id : kill.region_id;
-    if (!id) continue;
-    const fallback = kind === 'character' ? `Character ${id}` : kind === 'corporation' ? `Corporation ${id}` : kind === 'alliance' ? `Alliance ${id}` : kind === 'faction' ? `Faction ${id}` : kind === 'ship' ? `Ship ${id}` : kind === 'system' ? `System ${id}` : `Region ${id}`;
-    const name = names[id] || (kind === 'character' ? kill.victim_character_name : kind === 'corporation' ? kill.victim_corporation_name : kind === 'alliance' ? kill.victim_alliance_name : kind === 'ship' ? kill.ship_name : kind === 'system' ? kill.solar_system_name : kind === 'region' ? kill.region_name : null) || fallback;
-    const image = kind === 'character' ? characterImage(id, 32) : kind === 'corporation' ? entityImage('corporation', id, 32) : kind === 'alliance' ? entityImage('alliance', id, 32) : kind === 'ship' ? shipImage(id, 32) : undefined;
-    const href = kind === 'character' || kind === 'corporation' || kind === 'alliance' ? `/entity/${kind}/${id}` : kind === 'ship' ? `/kills?ship_type_id=${id}` : kind === 'system' ? `/entity/system/${id}` : kind === 'region' ? `/kills?region_id=${id}` : `/kills?faction_id=${id}`;
-    const current = entries.get(id);
-    if (current) current.count += 1;
-    else entries.set(id, { id, name, count: 1, image, href });
-  }
-  return [...entries.values()].sort((a, b) => b.count - a.count || a.id - b.id).slice(0, limit);
-}
-
 function rankTop(top: Top10Response | null, kind: RankKind, names: NameMap, limit: number): RankEntry[] | undefined {
   const values = kind === 'character' ? top?.killerCharacter : kind === 'corporation' ? top?.killerCorp : kind === 'alliance' ? top?.killerAlliance : kind === 'faction' ? top?.killerFaction : kind === 'ship' ? top?.killerShip : kind === 'system' ? top?.systems : kind === 'region' ? top?.regions : undefined;
   if (!values) return undefined;
@@ -63,8 +42,68 @@ function rankTop(top: Top10Response | null, kind: RankKind, names: NameMap, limi
   }).slice(0, limit);
 }
 
-function TopRankCard({ title, entries }: { title: string; entries: RankEntry[] }) {
-  if (!entries.length) return null;
+const STRUCTURE_GROUP_PATTERN = /structure|citadel|keepstar|fortizar|raitaru|azbel|athanor|tatara|sotiyo|pharolux|ansiblex|metenox|upwell/i;
+
+function topWindowLabel(window: string | undefined): string {
+  if (!window) return 'Last 7 days';
+  const value = window.trim();
+  const days = /^(\d+)d$/i.exec(value);
+  if (days) {
+    const count = Number(days[1]);
+    return count === 1 ? 'Last 1 day' : `Last ${count} days`;
+  }
+  const hours = /^(\d+)h$/i.exec(value);
+  if (hours) {
+    const count = Number(hours[1]);
+    return count === 1 ? 'Last 1 hour' : `Last ${count} hours`;
+  }
+  return `Last ${value}`;
+}
+
+interface ValuableDetail {
+  isStructure: boolean;
+  shipName: string | null;
+  victimName: string | null;
+  victimCorporationName: string | null;
+}
+
+function valuableDetailFromKill(detail: KillDetail): ValuableDetail {
+  return {
+    isStructure: STRUCTURE_GROUP_PATTERN.test(detail.victim.ship_group_name || ''),
+    shipName: detail.victim.ship_name,
+    victimName: detail.victim.character_name,
+    victimCorporationName: detail.victim.corporation_name,
+  };
+}
+
+function valuableIsStructure(kill: TopKill, detail: ValuableDetail | undefined): boolean {
+  if (typeof kill.isStructure === 'boolean') return kill.isStructure;
+  const category = kill.category || kill.shipGroupName;
+  if (category) return STRUCTURE_GROUP_PATTERN.test(category);
+  return detail?.isStructure ?? false;
+}
+
+function TopRankCard({ title, entries, loading, error, onRetry, periodLabel }: { title: string; entries: RankEntry[]; loading: boolean; error: string; onRetry: () => void; periodLabel: string }) {
+  if (loading) return (
+    <section className="top-box glass-panel top-box-loading" aria-busy="true">
+      <h2>{title}</h2>
+      <div className="top-box-entries" aria-hidden="true">{Array.from({ length: 3 }, (_, index) => <div className="top-box-entry" key={index}><span className="top-rank">{index + 1}</span><span className="top-image" /><span className="top-skeleton-line" style={{ flex: '1 1 auto' }} /><span className="top-skeleton-count" /></div>)}</div>
+      <div className="top-footer" role="status">Loading {periodLabel.toLowerCase()} rankings…</div>
+    </section>
+  );
+  if (error) return (
+    <section className="top-box glass-panel">
+      <h2>{title}</h2>
+      <div className="top-footer" role="status" title={error}>Rankings unavailable.</div>
+      <button className="top-box-retry" type="button" onClick={onRetry}>Retry</button>
+    </section>
+  );
+  if (!entries.length) return (
+    <section className="top-box glass-panel">
+      <h2>{title}</h2>
+      <div className="top-footer">No data for {periodLabel.toLowerCase()}.</div>
+    </section>
+  );
   return (
     <section className="top-box glass-panel">
       <h2>{title}</h2>
@@ -73,10 +112,10 @@ function TopRankCard({ title, entries }: { title: string; entries: RankEntry[] }
   );
 }
 
-function ValuableCard({ kill, summary, names }: { kill: TopKill; summary?: KillSummary; names: NameMap }) {
-  const name = kill.shipName || names[kill.shipID] || summary?.ship_name || kill.victimName || `Ship ${kill.shipID}`;
-  const victim = summary && summary.victim_character_id ? names[summary.victim_character_id] || summary.victim_character_name || kill.victimName || `Ship ${kill.shipID}` : kill.victimName || `Ship ${kill.shipID}`;
-  const corporation = summary?.victim_corporation_id ? names[summary.victim_corporation_id] || summary.victim_corporation_name || `Corporation ${summary.victim_corporation_id}` : '';
+function ValuableCard({ kill, detail, names }: { kill: TopKill; detail?: ValuableDetail; names: NameMap }) {
+  const name = kill.shipName || detail?.shipName || names[kill.shipID] || kill.victimName || `Ship ${kill.shipID}`;
+  const victim = kill.victimName || detail?.victimName || 'Unknown victim';
+  const corporation = kill.victimCorporationName || detail?.victimCorporationName || '';
   return (
     <Link className="valuable-card" to={`/killmail/${kill.killID}`}>
       {shipRender(kill.shipID, 256) && <img className="valuable-ship" src={shipRender(kill.shipID, 256)} alt={name} width="256" height="256" loading="lazy" />}
@@ -182,6 +221,10 @@ export function HomePage() {
   const [liveStatus, setLiveStatus] = useState<StreamStatus>('connecting');
   const [kills, setKills] = useState<KillSummary[]>([]);
   const [top, setTop] = useState<Top10Response | null>(null);
+  const [topLoading, setTopLoading] = useState(true);
+  const [topError, setTopError] = useState('');
+  const [topReloadKey, setTopReloadKey] = useState(0);
+  const [valuableDetails, setValuableDetails] = useState<Record<number, ValuableDetail>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cursor, setCursor] = useState<string | undefined>();
@@ -194,20 +237,58 @@ export function HomePage() {
     setLoading(true);
     setError('');
     const dateWindow = selectedDate ? { from: `${selectedDate}T00:00:00Z`, to: `${selectedDate}T23:59:59Z` } : {};
-    const [killsResult, topResult] = await Promise.allSettled([
-      fetchKills({ ...dateWindow, limit, before: cursor, type: filter === 'all' ? undefined : filter }),
-      fetchTop10(selectedDate || undefined),
-    ]);
-    if (killsResult.status === 'fulfilled') {
-      setKills(killsResult.value.data);
-      setNextCursor(killsResult.value.pagination.cursor ? String(killsResult.value.pagination.cursor) : null);
-      setHasMore(killsResult.value.pagination.hasMore);
-    } else setError(killsResult.reason instanceof Error ? killsResult.reason.message : String(killsResult.reason));
-    if (topResult.status === 'fulfilled') setTop(topResult.value);
+    try {
+      const result = await fetchKills({ ...dateWindow, limit, before: cursor, type: filter === 'all' ? undefined : filter });
+      setKills(result.data);
+      setNextCursor(result.pagination.cursor ? String(result.pagination.cursor) : null);
+      setHasMore(result.pagination.hasMore);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
     setLoading(false);
   }, [filter, limit, cursor, selectedDate]);
 
   useEffect(() => { void load(); }, [load]);
+
+  // Top statistics use an explicit fixed 7d window, independent of the kill-list filters/date/live stream.
+  useEffect(() => {
+    let cancelled = false;
+    setTopLoading(true);
+    setTopError('');
+    fetchTop10({ period: '7d' }).then((result) => {
+      if (!cancelled) setTop(result);
+    }).catch((reason) => {
+      if (cancelled) return;
+      setTop(null);
+      setTopError(reason instanceof Error ? reason.message : String(reason));
+    }).finally(() => {
+      if (!cancelled) setTopLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [topReloadKey]);
+
+  useEffect(() => {
+    const items = top?.topValue || [];
+    if (!items.length) {
+      setValuableDetails({});
+      return;
+    }
+    let cancelled = false;
+    setValuableDetails({});
+    void Promise.all(items.map(async (item) => {
+      try {
+        return [item.killID, valuableDetailFromKill(await fetchKill(String(item.killID)))] as const;
+      } catch {
+        return null;
+      }
+    })).then((entries) => {
+      if (cancelled) return;
+      const next: Record<number, ValuableDetail> = {};
+      for (const entry of entries) if (entry) next[entry[0]] = entry[1];
+      setValuableDetails(next);
+    });
+    return () => { cancelled = true; };
+  }, [top]);
 
   useEffect(() => startStream({
     protocol: 'native',
@@ -223,7 +304,6 @@ export function HomePage() {
     onStatus: setLiveStatus,
   }), [cursor, selectedDate, filter, limit]);
 
-  const structureIds = useMemo(() => new Set(kills.filter((kill) => /structure|citadel|fortizar|raitaru|azbel|ath/i.test(kill.ship_group_name || '')).map((kill) => kill.ship_type_id)), [kills]);
   const nameIds = useMemo(() => [
     ...kills.flatMap((kill) => [
       kill.victim_character_name ? null : kill.victim_character_id,
@@ -248,10 +328,16 @@ export function HomePage() {
     ...(top?.killerFaction || []).map((entry) => entry.id),
   ], [kills, top]);
   const names = useEntityNames(nameIds);
-  const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: rankTop(top, box.kind, names, box.limit) ?? (kills.length ? rankKills(kills, box.kind, names, box.limit) : []) })), [kills, names, top]);
+  const topPeriodLabel = topWindowLabel(top?.window);
+  const topGeneratedLabel = top?.generatedAt && !Number.isNaN(new Date(top.generatedAt).getTime()) ? formatTime(top.generatedAt) : null;
+  const topTruncated = top?.truncated === true;
+  const topTruncatedNote = 'Ranking window contains more kills than the sample limit; results use the sampled subset.';
+  const topPeriodTitle = [topPeriodLabel, topGeneratedLabel ? `Updated ${topGeneratedLabel}` : null, topTruncated ? 'Partial sample' : null].filter(Boolean).join(' · ');
+  const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: rankTop(top, box.kind, names, box.limit) ?? [] })), [names, top]);
   const valuable = top?.topValue || [];
-  const visibleValuable = valuableTab === 'kills' ? valuable : valuable.filter((kill) => valuableTab === 'ships' ? !structureIds.has(kill.shipID) : structureIds.has(kill.shipID));
+  const visibleValuable = valuableTab === 'kills' ? valuable : valuable.filter((kill) => valuableTab === 'ships' ? !valuableIsStructure(kill, valuableDetails[kill.killID]) : valuableIsStructure(kill, valuableDetails[kill.killID]));
   const dayHeading = selectedDate ? dayLabel(selectedDate) : kills[0] ? dayLabel(kills[0].killmail_time) : 'Latest';
+  const retryTop = () => setTopReloadKey((value) => value + 1);
 
   const changeFilter = (value: string) => { setFilter(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
   const changeLimit = (value: number) => { setLimit(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
@@ -264,11 +350,17 @@ export function HomePage() {
     <div className="home-page homepage">
       <h1 className="sr-only">WinterCo Killboard — EVE Online Killboard</h1>
       <section className="valuable glass-panel" id="most-valuable">
-        <div className="valuable-tabs" role="tablist" aria-label="Most valuable kills">
-          {(['kills', 'ships', 'structures'] as ValuableTab[]).map((tab) => <button key={tab} type="button" role="tab" aria-selected={valuableTab === tab} className={`valuable-tab${valuableTab === tab ? ' active' : ''}`} onClick={() => setValuableTab(tab)}><span className="tab-long">Most Valuable {tab === 'kills' ? 'Kills' : tab === 'ships' ? 'Ships' : 'Structures'}</span><span className="tab-short">{tab === 'kills' ? 'Kills' : tab === 'ships' ? 'Ships' : 'Structures'}</span></button>)}
+        <div className="valuable-head">
+          <div className="valuable-tabs" role="tablist" aria-label="Most valuable kills">
+            {(['kills', 'ships', 'structures'] as ValuableTab[]).map((tab) => <button key={tab} type="button" role="tab" aria-selected={valuableTab === tab} className={`valuable-tab${valuableTab === tab ? ' active' : ''}`} onClick={() => setValuableTab(tab)}><span className="tab-long">Most Valuable {tab === 'kills' ? 'Kills' : tab === 'ships' ? 'Ships' : 'Structures'}</span><span className="tab-short">{tab === 'kills' ? 'Kills' : tab === 'ships' ? 'Ships' : 'Structures'}</span></button>)}
+          </div>
+          <span className="valuable-period" title={topTruncated ? `${topPeriodTitle} — ${topTruncatedNote}` : topPeriodTitle}>{topPeriodLabel}{topGeneratedLabel ? ` · Updated ${topGeneratedLabel}` : ''}{topTruncated ? ' · Partial sample' : ''}</span>
         </div>
         <div id="valuable-panel" role="tabpanel">
-          {visibleValuable.length ? <div className="valuable-grid">{visibleValuable.slice(0, 8).map((kill) => <ValuableCard key={kill.killID} kill={kill} summary={kills.find((item) => item.killmail_id === kill.killID)} names={names} />)}</div> : <p className="valuable-empty">Nothing in the last 7d</p>}
+          {topLoading ? <p className="valuable-empty">Loading Most Valuable…</p>
+            : topError ? <p className="valuable-empty">Most Valuable unavailable. <button className="valuable-retry" type="button" onClick={retryTop}>Retry</button></p>
+              : visibleValuable.length ? <div className="valuable-grid">{visibleValuable.slice(0, 8).map((kill) => <ValuableCard key={kill.killID} kill={kill} detail={valuableDetails[kill.killID]} names={names} />)}</div>
+                : <p className="valuable-empty">{valuableTab === 'kills' ? 'No kills' : valuableTab === 'ships' ? 'No ships' : 'No structures'} in the {topPeriodLabel.toLowerCase()}</p>}
         </div>
       </section>
       <div className="home-grid">
@@ -284,7 +376,14 @@ export function HomePage() {
             {kills.length > 0 && <div className="kill-bottom-pager">{pager}</div>}
           </section>
         </div>
-        <aside className="home-top-list" aria-label="Top pilots and places">{topBoxes.map((box) => <TopRankCard key={box.kind} title={box.title} entries={box.entries} />)}</aside>
+        <aside className="home-top-list" aria-label={`Top pilots and places — ${topPeriodLabel}`}>
+          <div className="home-top-meta" title={topTruncated ? `${topPeriodTitle} — ${topTruncatedNote}` : topPeriodTitle}>
+            <strong>{topPeriodLabel}</strong>
+            {topGeneratedLabel && <small>Updated {topGeneratedLabel}</small>}
+            {topTruncated && <span className="top-truncated" title={topTruncatedNote}>Partial sample</span>}
+          </div>
+          {topBoxes.map((box) => <TopRankCard key={box.kind} title={box.title} entries={box.entries} loading={topLoading} error={topError} onRetry={retryTop} periodLabel={topPeriodLabel} />)}
+        </aside>
       </div>
     </div>
   );

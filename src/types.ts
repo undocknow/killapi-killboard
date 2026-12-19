@@ -129,6 +129,10 @@ export interface TopKill {
   victimName: string | null;
   systemID: number;
   time: string;
+  category?: string | null;
+  isStructure?: boolean | null;
+  shipGroupName?: string | null;
+  victimCorporationName?: string | null;
 }
 
 export interface TopRank {
@@ -139,15 +143,20 @@ export interface TopRank {
 
 export interface Top10Response {
   window: string;
+  from?: string;
+  to?: string;
   generatedAt: string;
   sampleSize: number;
+  truncated?: boolean;
   topValue: TopKill[];
-  ships: TopRank[];
-  shipGroups: TopRank[];
-  systems: TopRank[];
-  regions: TopRank[];
-  victimCorp: TopRank[];
-  victimAlliance: TopRank[];
+  ships?: TopRank[];
+  shipGroups?: TopRank[];
+  systems?: TopRank[];
+  regions?: TopRank[];
+  victimCharacter?: TopRank[];
+  victimCorp?: TopRank[];
+  victimAlliance?: TopRank[];
+  victimFaction?: TopRank[];
   killerCharacter?: TopRank[];
   killerShip?: TopRank[];
   killerCorp?: TopRank[];

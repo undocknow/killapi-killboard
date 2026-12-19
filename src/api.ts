@@ -88,9 +88,15 @@ export function fetchEntityKills(kind: EntityKind, id: string, side: EntitySide,
   });
 }
 
-export function fetchTop10(day?: string): Promise<Top10Response> {
-  const query = day ? `?day=${encodeURIComponent(day)}` : '';
-  return api<Top10Response>(`/api/top10${query}`);
+export function fetchTop10(day?: string): Promise<Top10Response>;
+export function fetchTop10(options: { period?: string; day?: string }): Promise<Top10Response>;
+export function fetchTop10(input?: string | { period?: string; day?: string }): Promise<Top10Response> {
+  const options = typeof input === 'string' ? { day: input } : input ?? {};
+  const query = new URLSearchParams();
+  if (options.day) query.set('day', options.day);
+  if (options.period) query.set('period', options.period);
+  const suffix = query.toString();
+  return api<Top10Response>(`/api/top10${suffix ? `?${suffix}` : ''}`);
 }
 
 export function fetchQueueStatus(): Promise<QueueStatus> {

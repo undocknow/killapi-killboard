@@ -81,6 +81,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .valuable-caption strong { overflow: hidden; color: #fff; font-size: .72rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .valuable-caption small { overflow: hidden; color: #c1cbd7; font-size: .56rem; text-overflow: ellipsis; white-space: nowrap; }
 .valuable-empty { grid-column: 1 / -1; margin: 0; padding: 2rem 1rem; color: var(--muted); font-size: .75rem; text-align: center; }
+.valuable-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; }
+.valuable-head .valuable-tabs { margin-bottom: 0; }
+.valuable-period { color: var(--color-text-secondary); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.valuable-retry { margin-left: 6px; padding: 3px 8px; border: 1px solid var(--color-border-light); border-radius: 5px; background: transparent; color: var(--color-brand-primary); font: inherit; font-size: 12px; cursor: pointer; }
+.valuable-retry:hover { background: color-mix(in srgb, var(--color-brand-primary) 8%, transparent); }
+.home-top-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 8px; padding: 0 4px; color: var(--color-text-secondary); font-size: 12px; line-height: 16px; }
+.home-top-meta strong { color: var(--color-text-primary); font-weight: 600; }
+.home-top-meta .top-truncated { color: var(--color-warning); }
 .home-content { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 1.1rem; align-items: start; margin-top: 1.1rem; }
 .rank-column { display: grid; gap: 1rem; min-width: 0; }
 .rank-card { overflow: hidden; }
