@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { api, fetchEntityKills } from '../api';
+import { fetchEntityKills } from '../api';
 import { entityImage } from '../format';
 import { KillsTable } from '../components/KillsTable';
 import { ErrorState } from '../components/PageState';
@@ -71,9 +71,7 @@ export function EntityPage() {
       return () => { active = false; };
     }
 
-    const request = before
-      ? api<KillListResponse>(`/api/${kind === 'system' ? 'sde/systems' : `${kind}s`}/${id}/${side}?limit=50&before=${encodeURIComponent(before)}`)
-      : fetchEntityKills(kind, id, side);
+    const request = fetchEntityKills(kind, id, side, before || undefined);
     request.then((result) => {
       if (!active) return;
       if (!result || !Array.isArray(result.data)) throw new Error('The API returned an invalid kill list.');

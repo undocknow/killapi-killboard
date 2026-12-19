@@ -218,16 +218,25 @@ export interface EsiVictim {
   character_id?: number | null;
   corporation_id?: number | null;
   alliance_id?: number | null;
+  faction_id?: number | null;
   ship_type_id?: number | null;
   damage_taken?: number | null;
 }
 
 export interface EsiKillmail {
   killmail_id: number;
+  killmail_hash?: string;
   killmail_time: string;
   solar_system_id: number;
   victim: EsiVictim;
   attackers: EsiAttacker[];
+  zkb?: {
+    hash: string;
+    totalValue: number;
+    attackerCount: number;
+    npc: boolean;
+    solo: boolean;
+  } | null;
 }
 
 export interface EsiKillListResponse {
