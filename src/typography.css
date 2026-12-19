@@ -134,3 +134,10 @@ small,
 .killmail-page.kill-detail .kill-attackers-title {
   font-size: var(--text-small);
 }
+
+:root {
+  --color-text-secondary: #b7c3d6;
+  --color-text-tertiary: #9eacbf;
+  --color-text-muted: var(--color-text-tertiary);
+  --color-border-light: rgba(148, 163, 184, .28);
+}
