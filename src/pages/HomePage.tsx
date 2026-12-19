@@ -255,7 +255,7 @@ export function HomePage() {
 
   const changeFilter = (value: string) => { setFilter(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
   const changeLimit = (value: number) => { setLimit(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
-  const changeDate = (value: string) => { setSelectedDate(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
+  const changeDate = (value: string) => { setSelectedDate(value === new Date().toISOString().slice(0, 10) ? '' : value); setCursor(undefined); setCursorHistory([]); setPage(1); };
   const nextPage = () => { if (!hasMore || !nextCursor) return; setCursorHistory((previous) => [...previous, cursor || '']); setCursor(nextCursor); setPage((value) => value + 1); };
   const previousPage = () => { const previous = cursorHistory[cursorHistory.length - 1]; if (previous === undefined) return; setCursorHistory((history) => history.slice(0, -1)); setCursor(previous || undefined); setPage((value) => Math.max(1, value - 1)); };
   const pager = <nav className="kill-pager" aria-label="Kill list pages"><button type="button" aria-label="Previous page" disabled={!cursorHistory.length} onClick={previousPage}>‹</button><span className="kill-page-number active">{page}</span><button type="button" aria-label="Next page" disabled={!hasMore || !nextCursor} onClick={nextPage}>›</button></nav>;

@@ -6,8 +6,9 @@ import { useEntityNames } from '../entityNames';
 import type { KillSummary } from '../types';
 import { EmptyState, ErrorState, Loading } from './PageState';
 
-function Identity({ characterId, name, corporationId, corporation, allianceId, alliance, ship }: { characterId: number | null; name: string; corporationId: number | null; corporation: string; allianceId: number | null; alliance: string | null; ship?: string | null }) {
+function Identity({ characterId, name, corporationId, corporation, allianceId, alliance, ship, shipTypeId }: { characterId: number | null; name: string; corporationId: number | null; corporation: string; allianceId: number | null; alliance: string | null; ship?: string | null; shipTypeId?: number | null }) {
   const portrait = characterImage(characterId, 48);
+  const shipIcon = shipImage(shipTypeId, 48);
   return (
     <div className="kill-identity">
       <span className="kill-portrait">{portrait && <img src={portrait} alt="" width="48" height="48" loading="lazy" />}</span>
@@ -15,6 +16,7 @@ function Identity({ characterId, name, corporationId, corporation, allianceId, a
         {corporationId ? <Link to={`/entity/corporation/${corporationId}`} aria-label={`Corporation: ${corporation}`}><img src={entityImage('corporation', corporationId, 24)} alt="" width="24" height="24" loading="lazy" /></Link> : <span className="kill-badge-placeholder" aria-hidden="true" />}
         {allianceId ? <Link to={`/entity/alliance/${allianceId}`} aria-label={`Alliance: ${alliance || `Alliance ${allianceId}`}`}><img src={entityImage('alliance', allianceId, 24)} alt="" width="24" height="24" loading="lazy" /></Link> : <span className="kill-badge-placeholder" aria-hidden="true" />}
       </div>
+      {shipIcon && <img className="kill-identity-ship-icon" src={shipIcon} alt={ship || ''} width="48" height="48" loading="lazy" />}
       <div className="kill-identity-copy">
         {characterId ? <Link className="identity-primary" to={`/entity/character/${characterId}`}>{name}</Link> : <span className={name === 'Unknown corporation' ? 'identity-placeholder' : 'identity-primary'}>{name}</span>}
         {corporationId ? <Link className="kill-corporation" to={`/entity/corporation/${corporationId}`}>{corporation}</Link> : <span className="kill-corporation">{corporation}</span>}
@@ -73,7 +75,7 @@ export function KillsTable({ kills, loading = false, error = '', compact = false
               </div>
             </div>
             <Identity characterId={kill.victim_character_id} name={victimName} corporationId={kill.victim_corporation_id} corporation={victimCorp} allianceId={kill.victim_alliance_id} alliance={victimAlliance} />
-            <Identity characterId={kill.final_blow_character_id} name={finalName} corporationId={kill.final_blow_corporation_id} corporation={finalCorp} allianceId={kill.final_blow_alliance_id} alliance={finalAlliance} ship={finalShip} />
+            <Identity characterId={kill.final_blow_character_id} name={finalName} corporationId={kill.final_blow_corporation_id} corporation={finalCorp} allianceId={kill.final_blow_alliance_id} alliance={finalAlliance} ship={finalShip} shipTypeId={kill.final_blow_ship_type_id} />
             <div className="kill-location">
               <span className="kill-location-icon"><MapPin size={14} aria-hidden="true" /></span>
               <div><span className="kill-system-line"><Link to={`/entity/system/${kill.solar_system_id}`}>{systemName}</Link><em className={`security-${securityClass(kill.solar_system_security)}`}>{kill.solar_system_security?.toFixed(1) ?? '—'}</em></span><span className="kill-region">{regionName}</span></div>
