@@ -89,3 +89,33 @@
   border-color: var(--color-border-light);
   background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
 }
+
+/* Keep the image at the page edges, not behind the data. */
+.page-content {
+  background: #080c13;
+}
+
+.kill-detail .kill-items-grid {
+  grid-template-columns: 28px minmax(0, 1fr) 96px 112px 112px;
+}
+
+.kill-detail .kill-items-grid > span,
+.kill-detail .kill-items-grid > button,
+.kill-detail .kill-items-grid > em {
+  white-space: nowrap;
+}
+
+.kill-detail .kill-victim-name {
+  right: 12px;
+}
+
+.kill-detail .kill-comments {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .kill-detail .kill-items-grid {
+    grid-template-columns: 24px minmax(0, 1fr) 76px 90px 92px;
+    gap: 6px;
+  }
+}
