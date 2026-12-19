@@ -175,7 +175,57 @@
   right: 12px;
 }
 
+.kill-day-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-stream-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.live-stream-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.live-stream-status.live { color: var(--color-success); }
+.live-stream-status.retrying { color: var(--color-warning); }
+
+.kill-date-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.kill-date-picker input {
+  padding: 3px 4px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 11px;
+}
+
+.kill-date-clear {
+  padding: 3px 6px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 @media (max-width: 600px) {
+  .kill-day-controls { flex-wrap: wrap; }
   .kill-detail .kill-hero-top {
     display: block;
   }

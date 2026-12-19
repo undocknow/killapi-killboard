@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Search } from 'lucide-react';
+import { CalendarDays, MapPin, Search } from 'lucide-react';
 import { fetchKills, fetchTop10 } from '../api';
+import { startStream, type StreamStatus } from '../stream';
 import { characterImage, entityImage, formatIsk, formatNumber, shipImage, shipRender } from '../format';
 import type { KillSummary, Top10Response, TopKill } from '../types';
 import { KillsTable } from '../components/KillsTable';
@@ -98,6 +99,8 @@ export function HomePage() {
   const [limit, setLimit] = useState(50);
   const [valuableTab, setValuableTab] = useState<ValuableTab>('kills');
   const [showFilters, setShowFilters] = useState(false);
+  const [selectedDate, setSelectedDate] = useState('');
+  const [liveStatus, setLiveStatus] = useState<StreamStatus>('connecting');
   const [kills, setKills] = useState<KillSummary[]>([]);
   const [top, setTop] = useState<Top10Response | null>(null);
   const [loading, setLoading] = useState(true);
@@ -111,8 +114,9 @@ export function HomePage() {
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
+    const dateWindow = selectedDate ? { from: `${selectedDate}T00:00:00Z`, to: `${selectedDate}T23:59:59Z` } : {};
     const [killsResult, topResult] = await Promise.allSettled([
-      fetchKills({ limit, before: cursor, type: filter === 'all' ? undefined : filter }),
+      fetchKills({ ...dateWindow, limit, before: cursor, type: filter === 'all' ? undefined : filter }),
       fetchTop10(),
     ]);
     if (killsResult.status === 'fulfilled') {
@@ -122,9 +126,21 @@ export function HomePage() {
     } else setError(killsResult.reason instanceof Error ? killsResult.reason.message : String(killsResult.reason));
     if (topResult.status === 'fulfilled') setTop(topResult.value);
     setLoading(false);
-  }, [filter, limit, cursor]);
+  }, [filter, limit, cursor, selectedDate]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => startStream({
+    protocol: 'native',
+    include: 'summary',
+    onEvent: (event) => {
+      if (cursor || selectedDate || filter !== 'all') return;
+      const summary = (event.data as { summary?: KillSummary } | null)?.summary;
+      if (!summary) return;
+      setKills((current) => [summary, ...current.filter((kill) => kill.killmail_id !== summary.killmail_id)].slice(0, limit));
+    },
+    onStatus: setLiveStatus,
+  }), [cursor, selectedDate, filter, limit]);
 
   const structureIds = useMemo(() => new Set(kills.filter((kill) => /structure|citadel|fortizar|raitaru|azbel|ath/i.test(kill.ship_group_name || '')).map((kill) => kill.ship_type_id)), [kills]);
   const nameIds = useMemo(() => [
@@ -146,13 +162,14 @@ export function HomePage() {
     ...(top?.victimAlliance || []).map((entry) => entry.id),
   ], [kills, top]);
   const names = useEntityNames(nameIds);
-  const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: rankTop(top, box.kind, names, box.limit) ?? rankKills(kills, box.kind, names, box.limit) })), [kills, names, top]);
+  const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: kills.length ? rankKills(kills, box.kind, names, box.limit) : rankTop(top, box.kind, names, box.limit) ?? [] })), [kills, names, top]);
   const valuable = top?.topValue || [];
   const visibleValuable = valuableTab === 'kills' ? valuable : valuable.filter((kill) => valuableTab === 'ships' ? !structureIds.has(kill.shipID) : structureIds.has(kill.shipID));
-  const dayHeading = kills[0] ? (kills[0].killmail_time.slice(0, 10) === new Date().toISOString().slice(0, 10) ? `Today (${dayLabel(kills[0].killmail_time)})` : dayLabel(kills[0].killmail_time)) : 'Latest';
+  const dayHeading = selectedDate ? dayLabel(selectedDate) : kills[0] ? (kills[0].killmail_time.slice(0, 10) === new Date().toISOString().slice(0, 10) ? `Today (${dayLabel(kills[0].killmail_time)})` : dayLabel(kills[0].killmail_time)) : 'Latest';
 
   const changeFilter = (value: string) => { setFilter(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
   const changeLimit = (value: number) => { setLimit(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
+  const changeDate = (value: string) => { setSelectedDate(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
   const nextPage = () => { if (!hasMore || !nextCursor) return; setCursorHistory((previous) => [...previous, cursor || '']); setCursor(nextCursor); setPage((value) => value + 1); };
   const previousPage = () => { const previous = cursorHistory[cursorHistory.length - 1]; if (previous === undefined) return; setCursorHistory((history) => history.slice(0, -1)); setCursor(previous || undefined); setPage((value) => Math.max(1, value - 1)); };
   const pager = <nav className="kill-pager" aria-label="Kill list pages"><button type="button" aria-label="Previous page" disabled={!cursorHistory.length} onClick={previousPage}>‹</button><span className="kill-page-number active">{page}</span><button type="button" aria-label="Next page" disabled={!hasMore || !nextCursor} onClick={nextPage}>›</button></nav>;
@@ -173,7 +190,7 @@ export function HomePage() {
           <section className="kill-list" id="kill-list">
             <div className="kill-toolbar">
               <div className="kill-toolbar-left"><div className="kill-limits" aria-label="Kills per page">{[10, 25, 50, 100].map((value) => <button type="button" className={`kill-limit${limit === value ? ' active' : ''}`} aria-pressed={limit === value} onClick={() => changeLimit(value)} key={value}>{value}</button>)}</div><button type="button" className="kill-filter-trigger" aria-label="Show kill list filters" aria-expanded={showFilters} title="Filter killlist" onClick={() => setShowFilters((value) => !value)}><Search size={14} /></button></div>
-              <div className="kill-day-heading">{dayHeading}</div>
+              <div className="kill-day-controls"><span className={`live-stream-status ${liveStatus}`}><i />{liveStatus === 'live' ? 'Live' : liveStatus === 'retrying' ? 'Retrying' : liveStatus === 'connecting' ? 'Connecting' : 'Offline'}</span><label className="kill-date-picker"><CalendarDays size={13} /><input type="date" aria-label="Kill date" value={selectedDate} max={new Date().toISOString().slice(0, 10)} onChange={(event) => changeDate(event.target.value)} /></label>{selectedDate && <button className="kill-date-clear" type="button" onClick={() => changeDate('')}>Latest</button>}<div className="kill-day-heading">{dayHeading}</div></div>
               {pager}
             </div>
             <div className="kill-filter-panel" hidden={!showFilters}><div className="kill-filter-options">{filters.map(([value, label]) => <button type="button" aria-pressed={filter === value} onClick={() => changeFilter(value)} key={value}>{label}</button>)}</div></div>
