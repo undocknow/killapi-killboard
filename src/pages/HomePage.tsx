@@ -49,6 +49,19 @@ function rankKills(kills: KillSummary[], kind: RankKind, names: NameMap, limit: 
   return [...entries.values()].sort((a, b) => b.count - a.count || a.id - b.id).slice(0, limit);
 }
 
+function rankTop(top: Top10Response | null, kind: RankKind, names: NameMap, limit: number): RankEntry[] | undefined {
+  const values = kind === 'ship' ? top?.ships : kind === 'system' ? top?.systems : kind === 'region' ? top?.regions : kind === 'corporation' ? top?.victimCorp : kind === 'alliance' ? top?.victimAlliance : undefined;
+  if (!values) return undefined;
+  return values.map((entry) => {
+    const id = entry.id;
+    const fallback = kind === 'character' ? `Character ${id}` : kind === 'corporation' ? `Corporation ${id}` : kind === 'alliance' ? `Alliance ${id}` : kind === 'faction' ? `Faction ${id}` : kind === 'ship' ? `Ship ${id}` : kind === 'system' ? `System ${id}` : `Region ${id}`;
+    const name = names[id] || entry.name || fallback;
+    const image = kind === 'character' ? characterImage(id, 32) : kind === 'corporation' ? entityImage('corporation', id, 32) : kind === 'alliance' ? entityImage('alliance', id, 32) : kind === 'ship' ? shipImage(id, 32) : undefined;
+    const href = kind === 'character' || kind === 'corporation' || kind === 'alliance' ? `/entity/${kind}/${id}` : kind === 'ship' ? `/kills?ship_type_id=${id}` : kind === 'system' ? `/entity/system/${id}` : `/kills?region_id=${id}`;
+    return { id, name, count: entry.count, image, href };
+  }).slice(0, limit);
+}
+
 function TopRankCard({ title, entries }: { title: string; entries: RankEntry[] }) {
   if (!entries.length) return null;
   return (
@@ -125,9 +138,15 @@ export function HomePage() {
       kill.region_name ? null : kill.region_id,
     ]),
     ...(top?.topValue || []).map((kill) => kill.shipID),
+    ...(top?.ships || []).map((entry) => entry.id),
+    ...(top?.shipGroups || []).map((entry) => entry.id),
+    ...(top?.systems || []).map((entry) => entry.id),
+    ...(top?.regions || []).map((entry) => entry.id),
+    ...(top?.victimCorp || []).map((entry) => entry.id),
+    ...(top?.victimAlliance || []).map((entry) => entry.id),
   ], [kills, top]);
   const names = useEntityNames(nameIds);
-  const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: rankKills(kills, box.kind, names, box.limit) })), [kills, names]);
+  const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: rankTop(top, box.kind, names, box.limit) ?? rankKills(kills, box.kind, names, box.limit) })), [kills, names, top]);
   const valuable = top?.topValue || [];
   const visibleValuable = valuableTab === 'kills' ? valuable : valuable.filter((kill) => valuableTab === 'ships' ? !structureIds.has(kill.shipID) : structureIds.has(kill.shipID));
   const dayHeading = kills[0] ? (kills[0].killmail_time.slice(0, 10) === new Date().toISOString().slice(0, 10) ? `Today (${dayLabel(kills[0].killmail_time)})` : dayLabel(kills[0].killmail_time)) : 'Latest';

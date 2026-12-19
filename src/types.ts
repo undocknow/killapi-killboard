@@ -131,11 +131,23 @@ export interface TopKill {
   time: string;
 }
 
+export interface TopRank {
+  id: number;
+  count: number;
+  name: string | null;
+}
+
 export interface Top10Response {
   window: string;
   generatedAt: string;
   sampleSize: number;
   topValue: TopKill[];
+  ships: TopRank[];
+  shipGroups: TopRank[];
+  systems: TopRank[];
+  regions: TopRank[];
+  victimCorp: TopRank[];
+  victimAlliance: TopRank[];
 }
 
 export interface UniversalHit {
