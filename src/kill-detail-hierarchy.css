@@ -11,13 +11,44 @@
   font-size: 0.85rem;
 }
 
-.kill-detail .kill-tile {
+.kill-detail .kill-hero-tiles .kill-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 3px;
   border: 1px solid var(--color-border-light);
+  border-radius: 5px;
   background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
 }
 
-.kill-detail .kill-tile strong {
-  font-size: 1.2rem;
+.kill-detail .kill-hero-tiles .kill-tile span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.kill-detail .kill-hero-tiles .kill-tile span svg {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+.kill-detail .kill-hero-tiles .kill-tile strong {
+  margin: 0;
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .kill-detail .kill-items-table,
@@ -121,12 +152,22 @@
 
 .kill-detail .kill-hero-top {
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
 }
 
 .kill-detail .kill-hero-intro {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.kill-detail .kill-hero-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
   min-width: 0;
 }
 
@@ -134,15 +175,24 @@
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  max-width: 440px;
-  margin-left: auto;
+  align-self: center;
+  justify-self: end;
+  gap: 6px;
+  max-width: 100%;
+  margin-left: 0;
 }
 
 .kill-detail .kill-hero-tiles {
-  width: min(100%, 900px);
-  margin-left: auto;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  width: auto;
+  min-width: 0;
+  margin-left: 0;
 }
 
 .kill-detail .kill-items-heading button:nth-child(3),
@@ -282,20 +332,25 @@
   font-size: 11px;
 }
 
+@media (max-width: 767px) {
+  .kill-detail .kill-hero-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kill-detail .kill-hero-actions {
+    justify-self: stretch;
+    justify-content: flex-end;
+    width: 100%;
+    margin-top: 0;
+  }
+}
+
 @media (max-width: 600px) {
   .kill-day-controls { flex-wrap: wrap; }
   .kill-date-picker { flex: 1 1 auto; }
   .kill-date-picker input { width: 100%; }
-  .kill-detail .kill-hero-top {
-    display: block;
-  }
-
-  .kill-detail .kill-hero-actions {
-    max-width: none;
-    margin-top: 12px;
-  }
-
   .kill-detail .kill-hero-tiles {
+    flex: 0 0 auto;
     width: 100%;
   }
 
@@ -403,6 +458,10 @@
   grid-template-rows: repeat(4, minmax(0, auto));
   align-content: center;
   row-gap: 2px;
+}
+
+.kill-detail .kill-featured-card > b {
+  letter-spacing: normal;
 }
 
 .kill-detail .kill-featured-label-title {
