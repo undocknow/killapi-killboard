@@ -51,7 +51,7 @@ function rankKills(kills: KillSummary[], kind: RankKind, names: NameMap, limit: 
 }
 
 function rankTop(top: Top10Response | null, kind: RankKind, names: NameMap, limit: number): RankEntry[] | undefined {
-  const values = kind === 'ship' ? top?.ships : kind === 'system' ? top?.systems : kind === 'region' ? top?.regions : kind === 'corporation' ? top?.victimCorp : kind === 'alliance' ? top?.victimAlliance : undefined;
+  const values = kind === 'character' ? top?.killerCharacter : kind === 'corporation' ? top?.killerCorp : kind === 'alliance' ? top?.killerAlliance : kind === 'faction' ? top?.killerFaction : kind === 'ship' ? top?.killerShip : kind === 'system' ? top?.systems : kind === 'region' ? top?.regions : undefined;
   if (!values) return undefined;
   return values.map((entry) => {
     const id = entry.id;
@@ -118,7 +118,7 @@ export function HomePage() {
     const dateWindow = selectedDate ? { from: `${selectedDate}T00:00:00Z`, to: `${selectedDate}T23:59:59Z` } : {};
     const [killsResult, topResult] = await Promise.allSettled([
       fetchKills({ ...dateWindow, limit, before: cursor, type: filter === 'all' ? undefined : filter }),
-      fetchTop10(),
+      fetchTop10(selectedDate || undefined),
     ]);
     if (killsResult.status === 'fulfilled') {
       setKills(killsResult.value.data);
@@ -161,9 +161,14 @@ export function HomePage() {
     ...(top?.regions || []).map((entry) => entry.id),
     ...(top?.victimCorp || []).map((entry) => entry.id),
     ...(top?.victimAlliance || []).map((entry) => entry.id),
+    ...(top?.killerCharacter || []).map((entry) => entry.id),
+    ...(top?.killerShip || []).map((entry) => entry.id),
+    ...(top?.killerCorp || []).map((entry) => entry.id),
+    ...(top?.killerAlliance || []).map((entry) => entry.id),
+    ...(top?.killerFaction || []).map((entry) => entry.id),
   ], [kills, top]);
   const names = useEntityNames(nameIds);
-  const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: kills.length ? rankKills(kills, box.kind, names, box.limit) : rankTop(top, box.kind, names, box.limit) ?? [] })), [kills, names, top]);
+  const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: rankTop(top, box.kind, names, box.limit) ?? (kills.length ? rankKills(kills, box.kind, names, box.limit) : []) })), [kills, names, top]);
   const valuable = top?.topValue || [];
   const visibleValuable = valuableTab === 'kills' ? valuable : valuable.filter((kill) => valuableTab === 'ships' ? !structureIds.has(kill.shipID) : structureIds.has(kill.shipID));
   const dayHeading = selectedDate ? dayLabel(selectedDate) : kills[0] ? (kills[0].killmail_time.slice(0, 10) === new Date().toISOString().slice(0, 10) ? `Today (${dayLabel(kills[0].killmail_time)})` : dayLabel(kills[0].killmail_time)) : 'Latest';
@@ -191,7 +196,7 @@ export function HomePage() {
           <section className="kill-list" id="kill-list">
             <div className="kill-toolbar">
               <div className="kill-toolbar-left"><div className="kill-limits" aria-label="Kills per page">{[10, 25, 50, 100].map((value) => <button type="button" className={`kill-limit${limit === value ? ' active' : ''}`} aria-pressed={limit === value} onClick={() => changeLimit(value)} key={value}>{value}</button>)}</div><button type="button" className="kill-filter-trigger" aria-label="Show kill list filters" aria-expanded={showFilters} title="Filter killlist" onClick={() => setShowFilters((value) => !value)}><Search size={14} /></button></div>
-              <div className="kill-day-controls"><span className={`live-stream-status ${liveStatus}`}><i />{liveStatus === 'live' ? 'Live' : liveStatus === 'retrying' ? 'Retrying' : liveStatus === 'connecting' ? 'Connecting' : 'Offline'}</span><label className="kill-date-picker"><CalendarDays size={13} /><input type="date" aria-label="Kill date" value={selectedDate} max={new Date().toISOString().slice(0, 10)} onChange={(event) => changeDate(event.target.value)} /></label>{selectedDate && <button className="kill-date-clear" type="button" onClick={() => changeDate('')}>Latest</button>}<div className="kill-day-heading">{dayHeading}</div></div>
+              <div className="kill-day-controls"><span className={`live-stream-status ${liveStatus}`} role="status" aria-label={liveStatus === 'live' ? 'Live — connected' : liveStatus === 'retrying' ? 'Reconnecting' : liveStatus === 'connecting' ? 'Connecting to live feed' : 'Disconnected'} title={liveStatus === 'live' ? 'Live — connected' : liveStatus === 'retrying' ? 'Reconnecting' : liveStatus === 'connecting' ? 'Connecting to live feed' : 'Disconnected'}><i aria-hidden="true" />{liveStatus === 'live' ? 'Live' : liveStatus === 'retrying' ? 'Retrying' : liveStatus === 'connecting' ? 'Connecting' : 'Offline'}</span><label className="kill-date-picker"><CalendarDays size={13} /><input type="date" aria-label="Kill date" value={selectedDate} max={new Date().toISOString().slice(0, 10)} onChange={(event) => changeDate(event.target.value)} /><span className="kill-day-heading">{dayHeading}</span></label>{selectedDate && <button className="kill-date-clear" type="button" onClick={() => changeDate('')}>Latest</button>}</div>
               {pager}
             </div>
             <div className="kill-filter-panel" hidden={!showFilters}><div className="kill-filter-options">{filters.map(([value, label]) => <button type="button" aria-pressed={filter === value} onClick={() => changeFilter(value)} key={value}>{label}</button>)}</div></div>

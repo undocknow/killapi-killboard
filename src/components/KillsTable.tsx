@@ -1,19 +1,24 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, MapPin, Users } from 'lucide-react';
-import { characterImage, formatIsk, formatNumber, formatTime, relativeTime, securityClass, shipImage } from '../format';
+import { characterImage, entityImage, formatIsk, formatNumber, formatTime, relativeTime, securityClass, shipImage } from '../format';
 import { useEntityNames } from '../entityNames';
 import type { KillSummary } from '../types';
 import { EmptyState, ErrorState, Loading } from './PageState';
 
-function Identity({ characterId, name, corporation, ship }: { characterId: number | null; name: string; corporation: string; ship?: string | null }) {
+function Identity({ characterId, name, corporationId, corporation, allianceId, alliance, ship }: { characterId: number | null; name: string; corporationId: number | null; corporation: string; allianceId: number | null; alliance: string | null; ship?: string | null }) {
   const portrait = characterImage(characterId, 40);
   return (
     <div className="kill-identity">
       <span className="kill-portrait">{portrait && <img src={portrait} alt="" width="40" height="40" loading="lazy" />}</span>
+      {(corporationId || allianceId) && <div className="kill-identity-badges">
+        {corporationId && <Link to={`/entity/corporation/${corporationId}`} aria-label={`Corporation: ${corporation}`}><img src={entityImage('corporation', corporationId, 19)} alt="" width="19" height="19" loading="lazy" /></Link>}
+        {allianceId && <Link to={`/entity/alliance/${allianceId}`} aria-label={`Alliance: ${alliance || `Alliance ${allianceId}`}`}><img src={entityImage('alliance', allianceId, 19)} alt="" width="19" height="19" loading="lazy" /></Link>}
+      </div>}
       <div className="kill-identity-copy">
         {characterId ? <Link className="identity-primary" to={`/entity/character/${characterId}`}>{name}</Link> : <span className="identity-primary">{name}</span>}
-        <span>{corporation}</span>
+        {corporationId ? <Link to={`/entity/corporation/${corporationId}`}>{corporation}</Link> : <span>{corporation}</span>}
+        {allianceId && <Link to={`/entity/alliance/${allianceId}`}>{alliance || `Alliance ${allianceId}`}</Link>}
         {ship && <small className="kill-ship-group">{ship}</small>}
       </div>
     </div>
@@ -44,10 +49,12 @@ export function KillsTable({ kills, loading = false, error = '', compact = false
         const shipName = kill.ship_name || names[kill.ship_type_id] || 'Unknown ship';
         const shipGroup = kill.ship_group_name || names[kill.ship_group_id ?? -1] || `Ship type ${kill.ship_type_id}`;
         const victimName = kill.victim_character_name || names[kill.victim_character_id ?? -1] || (kill.victim_character_id ? `Character ${kill.victim_character_id}` : kill.is_npc ? 'NPC' : 'Unknown victim');
-        const victimCorp = kill.victim_corporation_name || names[kill.victim_corporation_id ?? -1] || (kill.victim_alliance_id ? kill.victim_alliance_name || names[kill.victim_alliance_id ?? -1] || `Alliance ${kill.victim_alliance_id}` : 'No corporation');
+        const victimCorp = kill.victim_corporation_name || names[kill.victim_corporation_id ?? -1] || (kill.victim_corporation_id ? `Corporation ${kill.victim_corporation_id}` : 'No corporation');
+        const victimAlliance = kill.victim_alliance_name || names[kill.victim_alliance_id ?? -1] || (kill.victim_alliance_id ? `Alliance ${kill.victim_alliance_id}` : null);
         const finalShip = kill.final_blow_ship_name || names[kill.final_blow_ship_type_id ?? -1];
         const finalName = kill.final_blow_character_name || names[kill.final_blow_character_id ?? -1] || (kill.final_blow_character_id ? `Character ${kill.final_blow_character_id}` : finalShip || (kill.is_npc ? 'NPC' : 'Unknown attacker'));
-        const finalCorp = kill.final_blow_corporation_name || names[kill.final_blow_corporation_id ?? -1] || (kill.final_blow_alliance_id ? kill.final_blow_alliance_name || names[kill.final_blow_alliance_id ?? -1] || `Alliance ${kill.final_blow_alliance_id}` : 'Unknown corporation');
+        const finalCorp = kill.final_blow_corporation_name || names[kill.final_blow_corporation_id ?? -1] || (kill.final_blow_corporation_id ? `Corporation ${kill.final_blow_corporation_id}` : 'Unknown corporation');
+        const finalAlliance = kill.final_blow_alliance_name || names[kill.final_blow_alliance_id ?? -1] || (kill.final_blow_alliance_id ? `Alliance ${kill.final_blow_alliance_id}` : null);
         const systemName = kill.solar_system_name || names[kill.solar_system_id] || `System ${kill.solar_system_id}`;
         const regionName = kill.region_name || names[kill.region_id ?? -1] || 'Unknown region';
         const shipImageUrl = shipImage(kill.ship_type_id, 40);
@@ -64,8 +71,8 @@ export function KillsTable({ kills, loading = false, error = '', compact = false
                 <span className="kill-mobile-isk">{formatIsk(kill.total_value)}</span>
               </div>
             </div>
-            <Identity characterId={kill.victim_character_id} name={victimName} corporation={victimCorp} />
-            <Identity characterId={kill.final_blow_character_id} name={finalName} corporation={finalCorp} ship={finalShip} />
+            <Identity characterId={kill.victim_character_id} name={victimName} corporationId={kill.victim_corporation_id} corporation={victimCorp} allianceId={kill.victim_alliance_id} alliance={victimAlliance} />
+            <Identity characterId={kill.final_blow_character_id} name={finalName} corporationId={kill.final_blow_corporation_id} corporation={finalCorp} allianceId={kill.final_blow_alliance_id} alliance={finalAlliance} ship={finalShip} />
             <div className="kill-location">
               <span className="kill-location-icon"><MapPin size={14} aria-hidden="true" /></span>
               <div><span><em className={securityClass(kill.solar_system_security)}>{kill.solar_system_security?.toFixed(1) ?? '—'}</em> <Link to={`/entity/system/${kill.solar_system_id}`}>{systemName}</Link></span><span className="kill-region">{regionName}</span></div>

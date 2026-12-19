@@ -88,8 +88,9 @@ export function fetchEntityKills(kind: EntityKind, id: string, side: EntitySide,
   });
 }
 
-export function fetchTop10(): Promise<Top10Response> {
-  return api<Top10Response>('/api/top10');
+export function fetchTop10(day?: string): Promise<Top10Response> {
+  const query = day ? `?day=${encodeURIComponent(day)}` : '';
+  return api<Top10Response>(`/api/top10${query}`);
 }
 
 export function fetchQueueStatus(): Promise<QueueStatus> {

@@ -148,6 +148,11 @@ export interface Top10Response {
   regions: TopRank[];
   victimCorp: TopRank[];
   victimAlliance: TopRank[];
+  killerCharacter?: TopRank[];
+  killerShip?: TopRank[];
+  killerCorp?: TopRank[];
+  killerAlliance?: TopRank[];
+  killerFaction?: TopRank[];
 }
 
 export interface UniversalHit {
