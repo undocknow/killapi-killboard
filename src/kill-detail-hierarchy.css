@@ -767,6 +767,12 @@
   object-fit: contain;
 }
 
+@media (max-width: 1279px) {
+  .kill-detail .kill-right {
+    max-width: none;
+  }
+}
+
 @media (max-width: 767px) {
   .kill-toolbar {
     flex-wrap: wrap;
