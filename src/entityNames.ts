@@ -5,28 +5,41 @@ export type NameMap = Record<string, string>;
 const CACHE_KEY = 'winterco.entity-names.v2';
 const ESI_NAMES_URL = 'https://esi.evetech.net/latest/universe/names/';
 const BATCH_SIZE = 1000;
-const CACHE_LIMIT = 5000;
+const CACHE_LIMIT = 20000;
+const listeners = new Set<() => void>();
+let memoryCache: NameMap | null = null;
+let cacheVersion = 0;
+const pending = new Map<string, Promise<NameMap>>();
 
 function readCache(): NameMap {
+  if (memoryCache) return memoryCache;
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, string>;
-    return Object.fromEntries(Object.entries(parsed).filter(([, name]) => typeof name === 'string').map(([id, name]) => [Number(id), name]));
+    const parsed = raw ? JSON.parse(raw) as Record<string, unknown> : {};
+    memoryCache = Object.fromEntries(Object.entries(parsed).filter(([, name]) => typeof name === 'string')) as NameMap;
   } catch {
-    return {};
+    memoryCache = {};
   }
+  return memoryCache ?? {};
+}
+
+function notify(): void {
+  cacheVersion += 1;
+  listeners.forEach((listener) => listener());
 }
 
 function writeCache(values: NameMap): void {
+  const merged = { ...readCache(), ...values };
+  memoryCache = merged;
   try {
-    const merged = { ...readCache(), ...values };
     const keys = Object.keys(merged);
-    for (const key of keys.slice(0, Math.max(0, keys.length - CACHE_LIMIT))) delete merged[key];
-    localStorage.setItem(CACHE_KEY, JSON.stringify(merged));
+    const persisted = { ...merged };
+    for (const key of keys.slice(0, Math.max(0, keys.length - CACHE_LIMIT))) delete persisted[key];
+    localStorage.setItem(CACHE_KEY, JSON.stringify(persisted));
   } catch {
     // Storage is optional; a private browsing session can reject writes.
   }
+  notify();
 }
 
 async function resolveBatch(ids: number[]): Promise<NameMap> {
@@ -49,12 +62,26 @@ async function resolveBatch(ids: number[]): Promise<NameMap> {
   return Object.fromEntries(rows.map((row) => [row.id, row.name]));
 }
 
-async function resolveNames(ids: number[]): Promise<NameMap> {
-  const batches: Array<Promise<NameMap>> = [];
-  for (let start = 0; start < ids.length; start += BATCH_SIZE) {
-    batches.push(resolveBatch(ids.slice(start, start + BATCH_SIZE)));
-  }
-  return Object.assign({}, ...await Promise.all(batches));
+function resolveNames(ids: number[]): Promise<NameMap> {
+  const batches = ids.reduce<number[][]>((result, id) => {
+    if (result[result.length - 1].length === BATCH_SIZE) result.push([]);
+    result[result.length - 1].push(id);
+    return result;
+  }, [[]]);
+  const key = ids.join(',');
+  const existing = pending.get(key);
+  if (existing) return existing;
+  const request = Promise.all(batches.map(resolveBatch)).then((rows) => {
+    const resolved = Object.assign({}, ...rows) as NameMap;
+    writeCache(resolved);
+    pending.delete(key);
+    return resolved;
+  }).catch((error) => {
+    pending.delete(key);
+    throw error;
+  });
+  pending.set(key, request);
+  return request;
 }
 
 export function useEntityNames(ids: Array<number | null | undefined>): NameMap {
@@ -64,22 +91,26 @@ export function useEntityNames(ids: Array<number | null | undefined>): NameMap {
     return unique.join(',');
   }, [ids]);
   const numericIds = useMemo(() => key ? key.split(',').map(Number) : [], [key]);
-  const [names, setNames] = useState<NameMap>({});
+  const [version, setVersion] = useState(cacheVersion);
+  const [loadedKey, setLoadedKey] = useState('');
 
   useEffect(() => {
-    let cancelled = false;
+    const listener = () => setVersion(cacheVersion);
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+  }, []);
+
+  useEffect(() => {
     const cached = readCache();
-    setNames(cached);
     const missing = numericIds.filter((id) => cached[id] === undefined);
-    if (!missing.length) return () => { cancelled = true; };
-    resolveNames(missing).then((resolved) => {
-      writeCache(resolved);
-      if (!cancelled) setNames((current) => ({ ...current, ...resolved }));
-    }).catch(() => {
-      // Keep the ID fallback when ESI is unavailable.
-    });
-    return () => { cancelled = true; };
+    setLoadedKey(key);
+    if (missing.length) void resolveNames(missing).catch(() => {});
   }, [numericIds, key]);
 
-  return names;
+  return useMemo(() => {
+    const cached = readCache();
+    // Read all cached names, not just this page's IDs: this keeps existing IDs
+    // rendered while a new page's IDs are being resolved.
+    return cached;
+  }, [version, loadedKey]);
 }
