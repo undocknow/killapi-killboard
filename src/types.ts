@@ -143,6 +143,7 @@ export interface TopRank {
 
 export interface Top10Response {
   window: string;
+  k?: number;
   from?: string;
   to?: string;
   generatedAt: string;
@@ -163,6 +164,8 @@ export interface Top10Response {
   killerAlliance?: TopRank[];
   killerFaction?: TopRank[];
 }
+
+export type TopKResponse = Top10Response;
 
 export interface UniversalHit {
   id: string;

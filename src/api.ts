@@ -12,7 +12,15 @@ import type {
   SearchStatus,
   StoreStatus,
   Top10Response,
+  TopKResponse,
 } from './types';
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
 
 const STORAGE_KEY = 'killapi-killboard.api-base';
 const DEFAULT_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://killapi.example.com').replace(/\/+$/, '');
@@ -48,7 +56,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     const message = typeof body === 'object' && body && 'message' in body
       ? String(body.message)
       : String(body || response.statusText);
-    throw new Error(`${response.status}: ${message}`);
+    throw new ApiError(`${response.status}: ${message}`, response.status);
   }
   return body as T;
 }
@@ -88,15 +96,53 @@ export function fetchEntityKills(kind: EntityKind, id: string, side: EntitySide,
   });
 }
 
-export function fetchTop10(day?: string): Promise<Top10Response>;
-export function fetchTop10(options: { period?: string; day?: string }): Promise<Top10Response>;
-export function fetchTop10(input?: string | { period?: string; day?: string }): Promise<Top10Response> {
-  const options = typeof input === 'string' ? { day: input } : input ?? {};
+export interface TopKOptions {
+  k?: number;
+  period?: string;
+  day?: string;
+  timeoutMs?: number;
+}
+
+const TOP_TIMEOUT_MS = 10000;
+
+async function fetchTopWithTimeout<T>(path: string, timeoutMs: number): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await api<T>(path, { signal: controller.signal });
+  } catch (reason) {
+    if (controller.signal.aborted) throw new Error(`Top statistics request timed out after ${Math.round(timeoutMs / 1000)}s`);
+    throw reason;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchTopK(options: TopKOptions = {}): Promise<TopKResponse> {
   const query = new URLSearchParams();
-  if (options.day) query.set('day', options.day);
+  query.set('k', String(options.k ?? 10));
   if (options.period) query.set('period', options.period);
-  const suffix = query.toString();
-  return api<Top10Response>(`/api/top10${suffix ? `?${suffix}` : ''}`);
+  if (options.day) query.set('day', options.day);
+  const timeoutMs = options.timeoutMs ?? TOP_TIMEOUT_MS;
+  try {
+    return await fetchTopWithTimeout<TopKResponse>(`/api/topk?${query}`, timeoutMs);
+  } catch (reason) {
+    // Compatibility for backends that have not shipped /api/topk yet. Some legacy deployments
+    // reject unknown query paths with 403; timeouts and 408s stay errors so a slow API is not shown as empty.
+    if (!(reason instanceof ApiError) || ![403, 404, 405].includes(reason.status)) throw reason;
+    const legacyQuery = new URLSearchParams();
+    if (options.period) legacyQuery.set('period', options.period);
+    if (options.day) legacyQuery.set('day', options.day);
+    const suffix = legacyQuery.toString();
+    return fetchTopWithTimeout<Top10Response>(`/api/top10${suffix ? `?${suffix}` : ''}`, timeoutMs);
+  }
+}
+
+export function fetchTop10(day?: string): Promise<TopKResponse>;
+export function fetchTop10(options: { period?: string; day?: string }): Promise<TopKResponse>;
+export function fetchTop10(input?: string | { period?: string; day?: string }): Promise<TopKResponse> {
+  const options = typeof input === 'string' ? { day: input } : input ?? {};
+  return fetchTopK({ k: 10, ...options });
 }
 
 export function fetchQueueStatus(): Promise<QueueStatus> {

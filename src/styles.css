@@ -80,7 +80,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .valuable-caption { position: absolute; right: .4rem; bottom: .4rem; left: .4rem; z-index: 1; display: grid; gap: .08rem; }
 .valuable-caption strong { overflow: hidden; color: #fff; font-size: .72rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .valuable-caption small { overflow: hidden; color: #c1cbd7; font-size: .56rem; text-overflow: ellipsis; white-space: nowrap; }
-.valuable-empty { grid-column: 1 / -1; margin: 0; padding: 2rem 1rem; color: var(--muted); font-size: .75rem; text-align: center; }
+.valuable-empty, .valuable-state { grid-column: 1 / -1; margin: 0; padding: .65rem .75rem; color: var(--muted); font-size: .75rem; line-height: 1.25; text-align: center; }
+.valuable-state.valuable-loading { display: flex; align-items: center; justify-content: center; min-height: 38px; }
+.valuable-state.valuable-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.valuable-state .valuable-retry { margin-left: 0; }
 .valuable-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; }
 .valuable-head .valuable-tabs { margin-bottom: 0; }
 .valuable-period { color: var(--color-text-secondary); font-size: 12px; line-height: 16px; white-space: nowrap; }

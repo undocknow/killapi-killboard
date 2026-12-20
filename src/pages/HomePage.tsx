@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, MapPin, Search } from 'lucide-react';
-import { fetchKills, fetchKill, fetchTop10 } from '../api';
+import { fetchKills, fetchKill, fetchTopK } from '../api';
 import { startStream, type StreamEvent, type StreamStatus } from '../stream';
 import { characterImage, entityImage, formatIsk, formatNumber, formatTime, shipImage, shipRender } from '../format';
-import type { KillDetail, KillSummary, Top10Response, TopKill } from '../types';
+import type { KillDetail, KillSummary, TopKill, TopKResponse } from '../types';
 import { KillsTable } from '../components/KillsTable';
 import { useEntityNames, type NameMap } from '../entityNames';
 
@@ -29,7 +29,7 @@ const homeTopBoxes: Array<{ title: string; kind: RankKind; limit: number }> = [
 
 interface RankEntry { id: number; name: string; count: number; image?: string; href: string; }
 
-function rankTop(top: Top10Response | null, kind: RankKind, names: NameMap, limit: number): RankEntry[] | undefined {
+function rankTop(top: TopKResponse | null, kind: RankKind, names: NameMap, limit: number): RankEntry[] | undefined {
   const values = kind === 'character' ? top?.killerCharacter : kind === 'corporation' ? top?.killerCorp : kind === 'alliance' ? top?.killerAlliance : kind === 'faction' ? top?.killerFaction : kind === 'ship' ? top?.killerShip : kind === 'system' ? top?.systems : kind === 'region' ? top?.regions : undefined;
   if (!values) return undefined;
   return values.map((entry) => {
@@ -94,7 +94,7 @@ function TopRankCard({ title, entries, loading, error, onRetry, periodLabel }: {
   if (error) return (
     <section className="top-box glass-panel">
       <h2>{title}</h2>
-      <div className="top-footer" role="status" title={error}>Rankings unavailable.</div>
+      <div className="top-footer" role="status" title={error}>{error.includes('timed out') || error.startsWith('408:') ? 'Rankings timed out.' : 'Rankings unavailable.'}</div>
       <button className="top-box-retry" type="button" onClick={onRetry}>Retry</button>
     </section>
   );
@@ -220,7 +220,7 @@ export function HomePage() {
   const [selectedDate, setSelectedDate] = useState('');
   const [liveStatus, setLiveStatus] = useState<StreamStatus>('connecting');
   const [kills, setKills] = useState<KillSummary[]>([]);
-  const [top, setTop] = useState<Top10Response | null>(null);
+  const [top, setTop] = useState<TopKResponse | null>(null);
   const [topLoading, setTopLoading] = useState(true);
   const [topError, setTopError] = useState('');
   const [topReloadKey, setTopReloadKey] = useState(0);
@@ -255,7 +255,7 @@ export function HomePage() {
     let cancelled = false;
     setTopLoading(true);
     setTopError('');
-    fetchTop10({ period: '7d' }).then((result) => {
+    fetchTopK({ k: 10, period: '7d' }).then((result) => {
       if (!cancelled) setTop(result);
     }).catch((reason) => {
       if (cancelled) return;
@@ -332,6 +332,7 @@ export function HomePage() {
   const topGeneratedLabel = top?.generatedAt && !Number.isNaN(new Date(top.generatedAt).getTime()) ? formatTime(top.generatedAt) : null;
   const topTruncated = top?.truncated === true;
   const topTruncatedNote = 'Ranking window contains more kills than the sample limit; results use the sampled subset.';
+  const topErrorNote = topError.includes('timed out') || topError.startsWith('408:') ? 'Rankings timed out.' : 'Rankings unavailable.';
   const topPeriodTitle = [topPeriodLabel, topGeneratedLabel ? `Updated ${topGeneratedLabel}` : null, topTruncated ? 'Partial sample' : null].filter(Boolean).join(' · ');
   const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: rankTop(top, box.kind, names, box.limit) ?? [] })), [names, top]);
   const valuable = top?.topValue || [];
@@ -357,10 +358,10 @@ export function HomePage() {
           <span className="valuable-period" title={topTruncated ? `${topPeriodTitle} — ${topTruncatedNote}` : topPeriodTitle}>{topPeriodLabel}{topGeneratedLabel ? ` · Updated ${topGeneratedLabel}` : ''}{topTruncated ? ' · Partial sample' : ''}</span>
         </div>
         <div id="valuable-panel" role="tabpanel">
-          {topLoading ? <p className="valuable-empty">Loading Most Valuable…</p>
-            : topError ? <p className="valuable-empty">Most Valuable unavailable. <button className="valuable-retry" type="button" onClick={retryTop}>Retry</button></p>
+          {topLoading ? <p className="valuable-state valuable-loading" role="status">Loading Most Valuable…</p>
+            : topError ? <div className="valuable-state valuable-error" role="status" title={topError}><span>{topErrorNote}</span><button className="valuable-retry" type="button" onClick={retryTop}>Retry</button></div>
               : visibleValuable.length ? <div className="valuable-grid">{visibleValuable.slice(0, 8).map((kill) => <ValuableCard key={kill.killID} kill={kill} detail={valuableDetails[kill.killID]} names={names} />)}</div>
-                : <p className="valuable-empty">{valuableTab === 'kills' ? 'No kills' : valuableTab === 'ships' ? 'No ships' : 'No structures'} in the {topPeriodLabel.toLowerCase()}</p>}
+                : <p className="valuable-state">{valuableTab === 'kills' ? 'No kills' : valuableTab === 'ships' ? 'No ships' : 'No structures'} in the {topPeriodLabel.toLowerCase()}</p>}
         </div>
       </section>
       <div className="home-grid">
