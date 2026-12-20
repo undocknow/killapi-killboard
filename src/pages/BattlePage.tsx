@@ -239,11 +239,11 @@ export function BattlePage() {
     return ids;
   }, [kills, teams, report?.anchor]);
   const names = useEntityNames(nameIds);
-  const times = kills.map((kill) => new Date(kill.time).getTime()).filter((time) => Number.isFinite(time));
-  const start = times.length ? Math.min(...times) : report?.related.unixtime ? (report.related.unixtime - 3600) * 1000 : 0;
-  const end = times.length ? Math.max(...times) : report?.related.unixtime ? (report.related.unixtime + 7200) * 1000 : start;
-  const totalParticipants = new Set(teams.flatMap((team) => team.participants.map((participant) => participant.key))).size;
-  const totalLost = kills.reduce((sum, kill) => sum + kill.value, 0);
+  const times = useMemo(() => kills.map((kill) => new Date(kill.time).getTime()).filter((time) => Number.isFinite(time)), [kills]);
+  const start = useMemo(() => times.length ? Math.min(...times) : report?.related.unixtime ? (report.related.unixtime - 3600) * 1000 : 0, [times, report?.related.unixtime]);
+  const end = useMemo(() => times.length ? Math.max(...times) : report?.related.unixtime ? (report.related.unixtime + 7200) * 1000 : start, [times, report?.related.unixtime, start]);
+  const totalParticipants = useMemo(() => new Set(teams.flatMap((team) => team.participants.map((participant) => participant.key))).size, [teams]);
+  const totalLost = useMemo(() => kills.reduce((sum, kill) => sum + kill.value, 0), [kills]);
 
   if (loading) return <Loading label="Loading related killmails…" />;
   if (error) return <div className="page-view"><ErrorState message={error} retry={() => setReload((value) => value + 1)} /></div>;

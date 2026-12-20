@@ -336,7 +336,7 @@ export function HomePage() {
   const topPeriodTitle = [topPeriodLabel, topGeneratedLabel ? `Updated ${topGeneratedLabel}` : null, topTruncated ? 'Partial sample' : null].filter(Boolean).join(' · ');
   const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: rankTop(top, box.kind, names, box.limit) ?? [] })), [names, top]);
   const valuable = top?.topValue || [];
-  const visibleValuable = valuableTab === 'kills' ? valuable : valuable.filter((kill) => valuableTab === 'ships' ? !valuableIsStructure(kill, valuableDetails[kill.killID]) : valuableIsStructure(kill, valuableDetails[kill.killID]));
+  const visibleValuable = useMemo(() => valuableTab === 'kills' ? valuable : valuable.filter((kill) => valuableTab === 'ships' ? !valuableIsStructure(kill, valuableDetails[kill.killID]) : valuableIsStructure(kill, valuableDetails[kill.killID])), [valuable, valuableTab, valuableDetails]);
   const dayHeading = selectedDate ? dayLabel(selectedDate) : kills[0] ? dayLabel(kills[0].killmail_time) : 'Latest';
   const retryTop = () => setTopReloadKey((value) => value + 1);
 

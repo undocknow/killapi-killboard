@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, MapPin, Users } from 'lucide-react';
 import { characterImage, entityImage, formatIsk, formatNumber, formatTime, relativeTime, securityClass, shipImage } from '../format';
@@ -6,7 +6,7 @@ import { useEntityNames } from '../entityNames';
 import type { KillSummary } from '../types';
 import { EmptyState, ErrorState, Loading } from './PageState';
 
-function Identity({ characterId, name, corporationId, corporation, allianceId, alliance, ship, shipTypeId }: { characterId: number | null; name: string; corporationId: number | null; corporation: string; allianceId: number | null; alliance: string | null; ship?: string | null; shipTypeId?: number | null }) {
+const Identity = memo(function Identity({ characterId, name, corporationId, corporation, allianceId, alliance, ship, shipTypeId }: { characterId: number | null; name: string; corporationId: number | null; corporation: string; allianceId: number | null; alliance: string | null; ship?: string | null; shipTypeId?: number | null }) {
   const portrait = characterImage(characterId, 48);
   const shipIcon = shipImage(shipTypeId, 48);
   return (
@@ -24,9 +24,9 @@ function Identity({ characterId, name, corporationId, corporation, allianceId, a
       </div>
     </div>
   );
-}
+});
 
-export function KillsTable({ kills, loading = false, error = '', compact = false }: { kills: KillSummary[]; loading?: boolean; error?: string; compact?: boolean }) {
+export const KillsTable = memo(function KillsTable({ kills, loading = false, error = '', compact = false }: { kills: KillSummary[]; loading?: boolean; error?: string; compact?: boolean }) {
   const ids = useMemo(() => kills.flatMap((kill) => [
     kill.ship_name ? null : kill.ship_type_id,
     kill.victim_character_name ? null : kill.victim_character_id,
@@ -85,9 +85,9 @@ export function KillsTable({ kills, loading = false, error = '', compact = false
       })}
     </div>
   );
-}
+});
 
-export function TopKills({ kills }: { kills: Array<{ killID: number; shipID: number; value: number; systemID: number; time: string; victimName: string | null }> }) {
+export const TopKills = memo(function TopKills({ kills }: { kills: Array<{ killID: number; shipID: number; value: number; systemID: number; time: string; victimName: string | null }> }) {
   const ids = useMemo(() => kills.map((kill) => kill.shipID), [kills]);
   const names = useEntityNames(ids);
   return (
@@ -95,4 +95,4 @@ export function TopKills({ kills }: { kills: Array<{ killID: number; shipID: num
       {kills.map((kill) => <Link className="top-kill" to={`/killmail/${kill.killID}`} key={kill.killID}><span className="top-kill-image">{shipImage(kill.shipID, 64) && <img src={shipImage(kill.shipID, 64)} alt="" loading="lazy" />}</span><span className="top-kill-copy"><strong>{names[kill.shipID] || kill.victimName || `Ship ${kill.shipID}`}</strong><small>{formatTime(kill.time)}</small><span className="isk">{formatIsk(kill.value)}</span></span><ArrowUpRight size={14} /></Link>)}
     </div>
   );
-}
+});

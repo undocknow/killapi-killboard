@@ -2,43 +2,61 @@ import { useEffect, useMemo, useState } from 'react';
 
 export type NameMap = Record<string, string>;
 
-const CACHE_KEY = 'winterco.entity-names.v2';
+const CACHE_DB = 'winterco.entity-names';
+const CACHE_STORE = 'names';
 const ESI_NAMES_URL = 'https://esi.evetech.net/latest/universe/names/';
 const BATCH_SIZE = 1000;
-const CACHE_LIMIT = 20000;
 const listeners = new Set<() => void>();
+const pending = new Map<number, Promise<void>>();
 let memoryCache: NameMap | null = null;
 let cacheVersion = 0;
-const pending = new Map<string, Promise<NameMap>>();
-
-function readCache(): NameMap {
-  if (memoryCache) return memoryCache;
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    const parsed = raw ? JSON.parse(raw) as Record<string, unknown> : {};
-    memoryCache = Object.fromEntries(Object.entries(parsed).filter(([, name]) => typeof name === 'string')) as NameMap;
-  } catch {
-    memoryCache = {};
-  }
-  return memoryCache ?? {};
-}
+let databasePromise: Promise<IDBDatabase | null> | null = null;
 
 function notify(): void {
   cacheVersion += 1;
   listeners.forEach((listener) => listener());
 }
 
-function writeCache(values: NameMap): void {
-  const merged = { ...readCache(), ...values };
-  memoryCache = merged;
-  try {
-    const keys = Object.keys(merged);
-    const persisted = { ...merged };
-    for (const key of keys.slice(0, Math.max(0, keys.length - CACHE_LIMIT))) delete persisted[key];
-    localStorage.setItem(CACHE_KEY, JSON.stringify(persisted));
-  } catch {
-    // Storage is optional; a private browsing session can reject writes.
-  }
+function openDatabase(): Promise<IDBDatabase | null> {
+  if (databasePromise) return databasePromise;
+  databasePromise = new Promise((resolve) => {
+    if (typeof indexedDB === 'undefined') return resolve(null);
+    const request = indexedDB.open(CACHE_DB, 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore(CACHE_STORE, { keyPath: 'id' });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+    request.onblocked = () => resolve(null);
+  });
+  return databasePromise;
+}
+
+async function readPersisted(): Promise<NameMap> {
+  const database = await openDatabase();
+  if (!database) return {};
+  return new Promise((resolve) => {
+    const request = database.transaction(CACHE_STORE, 'readonly').objectStore(CACHE_STORE).getAll();
+    request.onsuccess = () => resolve(Object.fromEntries((request.result as Array<{ id: number; name: string }>).map((entry) => [entry.id, entry.name])));
+    request.onerror = () => resolve({});
+  });
+}
+
+async function writePersisted(values: NameMap): Promise<void> {
+  const database = await openDatabase();
+  if (!database) return;
+  const transaction = database.transaction(CACHE_STORE, 'readwrite');
+  const store = transaction.objectStore(CACHE_STORE);
+  for (const [id, name] of Object.entries(values)) store.put({ id: Number(id), name });
+}
+
+function cachedNames(): NameMap {
+  return memoryCache ?? {};
+}
+
+function updateCache(values: NameMap): void {
+  memoryCache = { ...cachedNames(), ...values };
+  void writePersisted(values);
   notify();
 }
 
@@ -62,26 +80,16 @@ async function resolveBatch(ids: number[]): Promise<NameMap> {
   return Object.fromEntries(rows.map((row) => [row.id, row.name]));
 }
 
-function resolveNames(ids: number[]): Promise<NameMap> {
-  const batches = ids.reduce<number[][]>((result, id) => {
-    if (result[result.length - 1].length === BATCH_SIZE) result.push([]);
-    result[result.length - 1].push(id);
-    return result;
-  }, [[]]);
-  const key = ids.join(',');
-  const existing = pending.get(key);
-  if (existing) return existing;
-  const request = Promise.all(batches.map(resolveBatch)).then((rows) => {
-    const resolved = Object.assign({}, ...rows) as NameMap;
-    writeCache(resolved);
-    pending.delete(key);
-    return resolved;
-  }).catch((error) => {
-    pending.delete(key);
-    throw error;
-  });
-  pending.set(key, request);
-  return request;
+function resolveNames(ids: number[]): void {
+  const missing = ids.filter((id) => cachedNames()[id] === undefined && !pending.has(id));
+  for (let start = 0; start < missing.length; start += BATCH_SIZE) {
+    const batch = missing.slice(start, start + BATCH_SIZE);
+    const request = resolveBatch(batch).then((resolved) => updateCache(resolved)).catch(() => {});
+    for (const id of batch) pending.set(id, request.then(() => undefined));
+    void request.then(() => {
+      for (const id of batch) pending.delete(id);
+    });
+  }
 }
 
 export function useEntityNames(ids: Array<number | null | undefined>): NameMap {
@@ -92,7 +100,7 @@ export function useEntityNames(ids: Array<number | null | undefined>): NameMap {
   }, [ids]);
   const numericIds = useMemo(() => key ? key.split(',').map(Number) : [], [key]);
   const [version, setVersion] = useState(cacheVersion);
-  const [loadedKey, setLoadedKey] = useState('');
+  const [ready, setReady] = useState(memoryCache !== null);
 
   useEffect(() => {
     const listener = () => setVersion(cacheVersion);
@@ -101,16 +109,18 @@ export function useEntityNames(ids: Array<number | null | undefined>): NameMap {
   }, []);
 
   useEffect(() => {
-    const cached = readCache();
-    const missing = numericIds.filter((id) => cached[id] === undefined);
-    setLoadedKey(key);
-    if (missing.length) void resolveNames(missing).catch(() => {});
-  }, [numericIds, key]);
+    if (memoryCache) return;
+    void readPersisted().then((cached) => {
+      memoryCache = cached;
+      setReady(true);
+      notify();
+      resolveNames(numericIds);
+    });
+  }, [numericIds]);
 
-  return useMemo(() => {
-    const cached = readCache();
-    // Read all cached names, not just this page's IDs: this keeps existing IDs
-    // rendered while a new page's IDs are being resolved.
-    return cached;
-  }, [version, loadedKey]);
+  useEffect(() => {
+    resolveNames(numericIds);
+  }, [numericIds, ready]);
+
+  return useMemo(() => cachedNames(), [version]);
 }
