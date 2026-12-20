@@ -114,8 +114,8 @@ function TopRankCard({ title, entries, loading, error, onRetry, periodLabel }: {
 
 function ValuableCard({ kill, detail, names }: { kill: TopKill; detail?: ValuableDetail; names: NameMap }) {
   const name = kill.shipName || detail?.shipName || names[kill.shipID] || kill.victimName || `Ship ${kill.shipID}`;
-  const victim = kill.victimName || detail?.victimName || 'Unknown victim';
-  const corporation = kill.victimCorporationName || detail?.victimCorporationName || '';
+  const victim = kill.victimName || detail?.victimName || (kill.victimCharacterID ? names[kill.victimCharacterID] : '') || 'Unknown victim';
+  const corporation = kill.victimCorporationName || detail?.victimCorporationName || (kill.victimCorporationID ? names[kill.victimCorporationID] : '') || '';
   return (
     <Link className="valuable-card" to={`/killmail/${kill.killID}`}>
       {shipRender(kill.shipID, 256) && <img className="valuable-ship" src={shipRender(kill.shipID, 256)} alt={name} width="256" height="256" loading="lazy" />}
@@ -314,7 +314,7 @@ export function HomePage() {
       kill.solar_system_name ? null : kill.solar_system_id,
       kill.region_name ? null : kill.region_id,
     ]),
-    ...(top?.topValue || []).map((kill) => kill.shipID),
+    ...(top?.topValue || []).flatMap((kill) => [kill.shipID, kill.victimCharacterID, kill.victimCorporationID, kill.victimAllianceID]),
     ...(top?.ships || []).map((entry) => entry.id),
     ...(top?.shipGroups || []).map((entry) => entry.id),
     ...(top?.systems || []).map((entry) => entry.id),
