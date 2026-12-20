@@ -103,7 +103,7 @@ export interface TopKOptions {
   timeoutMs?: number;
 }
 
-const TOP_TIMEOUT_MS = 10000;
+const TOP_TIMEOUT_MS = 30000;
 
 async function fetchTopWithTimeout<T>(path: string, timeoutMs: number): Promise<T> {
   const controller = new AbortController();
