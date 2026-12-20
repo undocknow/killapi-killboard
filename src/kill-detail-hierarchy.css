@@ -249,6 +249,18 @@
   width: 100%;
 }
 
+.kill-detail .kill-items-heading .kill-value-heading {
+  justify-self: end;
+  width: 100%;
+  text-align: right;
+}
+
+.kill-mobile-qty-heading,
+.kill-item-mobile-qty,
+.kill-group-mobile-summary {
+  display: none;
+}
+
 .kill-detail .kill-attacker-weapon {
   color: var(--color-text-secondary);
   font-size: 11px;
@@ -391,8 +403,12 @@
     width: 100%;
   }
 
+  .kill-detail .kill-items-table {
+    padding: 6px;
+  }
+
   .kill-detail .kill-items-grid {
-    grid-template-columns: 24px minmax(0, 1fr) 34px 34px 76px;
+    grid-template-columns: 24px minmax(0, 1fr) 52px 84px;
     gap: 4px;
     padding-left: 4px;
     padding-right: 4px;
@@ -404,17 +420,71 @@
     font-size: 10px;
   }
 
+  .kill-detail .kill-items-heading button:nth-child(3),
+  .kill-detail .kill-items-heading button:nth-child(4) {
+    display: none;
+  }
+
+  .kill-detail .kill-items-heading button.kill-mobile-qty-heading {
+    display: block;
+    justify-self: center;
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .kill-detail .kill-items-heading .kill-value-heading {
+    justify-self: end;
+    width: 100%;
+    text-align: right;
+  }
+
+  .kill-detail .kill-item-row > span:nth-child(3),
+  .kill-detail .kill-item-row > span:nth-child(4),
+  .kill-detail .kill-hull-row > span:nth-child(3),
+  .kill-detail .kill-hull-row > b {
+    display: none;
+  }
+
+  .kill-detail .kill-items-grid > .kill-item-mobile-qty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .kill-detail .kill-item-mobile-qty b {
+    padding: 1px 4px;
+    font-size: 10px;
+  }
+
+  .kill-detail .kill-item-mobile-qty i {
+    color: var(--color-text-secondary);
+    font-size: 9px;
+    font-style: normal;
+  }
+
   .kill-detail .kill-group-heading {
-    grid-template-columns: 24px minmax(0, 1fr) max-content max-content;
+    grid-template-columns: 24px minmax(0, 1fr) 52px 84px;
     grid-template-areas:
       "chev name total total"
-      "chev . drops loses";
+      "chev summary summary summary";
     row-gap: 2px;
     padding-top: 6px;
     padding-bottom: 6px;
   }
 
-  .kill-detail .kill-group-heading > span {
+  .kill-detail .kill-group-heading > span:first-child {
     grid-area: chev;
   }
 
@@ -422,14 +492,9 @@
     grid-area: name;
   }
 
-  .kill-detail .kill-group-heading > em:nth-child(3) {
-    grid-area: drops;
-    justify-self: end;
-  }
-
+  .kill-detail .kill-group-heading > em:nth-child(3),
   .kill-detail .kill-group-heading > em:nth-child(4) {
-    grid-area: loses;
-    justify-self: end;
+    display: none;
   }
 
   .kill-detail .kill-group-heading > em:nth-child(5) {
@@ -437,15 +502,27 @@
     justify-self: end;
   }
 
-  .kill-detail .kill-items-heading button:nth-child(3),
-  .kill-detail .kill-items-heading button:nth-child(4) {
-    font-size: 0;
-    text-align: center;
+  .kill-detail .kill-items-grid > .kill-group-mobile-summary {
+    display: flex;
+    grid-area: summary;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px 8px;
+    min-width: 0;
+    font-size: 10px;
+    white-space: normal;
   }
 
-  .kill-detail .kill-items-heading button:nth-child(3)::after,
-  .kill-detail .kill-items-heading button:nth-child(4)::after {
-    font-size: 10px;
+  .kill-detail .kill-group-mobile-summary b {
+    font-weight: 500;
+  }
+
+  .kill-detail .kill-group-mobile-summary b.green {
+    color: color-mix(in srgb, var(--color-success) 75%, var(--color-text-primary));
+  }
+
+  .kill-detail .kill-group-mobile-summary b.red {
+    color: color-mix(in srgb, var(--color-error) 75%, var(--color-text-primary));
   }
 
   .kill-detail .kill-item-row > span:nth-child(2) {
