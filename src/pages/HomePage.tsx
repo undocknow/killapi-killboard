@@ -38,7 +38,7 @@ function rankTop(top: TopKResponse | null, kind: RankKind, names: NameMap, limit
     const fallback = kind === 'character' ? `Character ${id}` : kind === 'corporation' ? `Corporation ${id}` : kind === 'alliance' ? `Alliance ${id}` : kind === 'faction' ? `Faction ${id}` : kind === 'ship' ? `Ship ${id}` : kind === 'system' ? `System ${id}` : `Region ${id}`;
     const name = names[id] || entry.name || fallback;
     const image = kind === 'character' ? characterImage(id, 32) : kind === 'corporation' ? entityImage('corporation', id, 32) : kind === 'alliance' ? entityImage('alliance', id, 32) : kind === 'ship' ? shipImage(id, 32) : undefined;
-    const href = kind === 'character' || kind === 'corporation' || kind === 'alliance' ? `/entity/${kind}/${id}` : kind === 'ship' ? `/kills?ship_type_id=${id}` : kind === 'system' ? `/entity/system/${id}` : `/kills?region_id=${id}`;
+    const href = kind === 'ship' ? `/kills?ship_type_id=${id}` : kind === 'faction' ? `/kills?faction_id=${id}` : `/entity/${kind}/${id}`;
     return { id, name, count: entry.count, image, href };
   }).slice(0, limit);
 }

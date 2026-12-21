@@ -197,7 +197,7 @@ export interface SearchResponse {
   entityCounts: Record<string, number>;
 }
 
-export type EntityKind = 'character' | 'corporation' | 'alliance' | 'system';
+export type EntityKind = 'character' | 'corporation' | 'alliance' | 'system' | 'constellation' | 'region';
 export type EntitySide = 'kills' | 'losses';
 
 export interface RelatedPerson {

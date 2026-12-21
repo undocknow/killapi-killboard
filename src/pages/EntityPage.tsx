@@ -8,12 +8,14 @@ import { ErrorState } from '../components/PageState';
 import { useEntityNames } from '../entityNames';
 import type { EntityKind, EntitySide, KillListResponse, KillSummary } from '../types';
 
-const kinds: EntityKind[] = ['character', 'corporation', 'alliance', 'system'];
+const kinds: EntityKind[] = ['character', 'corporation', 'alliance', 'system', 'constellation', 'region'];
 const labels: Record<EntityKind, string> = {
   character: 'Character',
   corporation: 'Corporation',
   alliance: 'Alliance',
   system: 'System',
+  constellation: 'Constellation',
+  region: 'Region',
 };
 const sides: Array<{ id: EntitySide; label: string }> = [
   { id: 'kills', label: 'Kills' },
@@ -36,6 +38,10 @@ function firstEntityName(kills: KillSummary[], kind: EntityKind, id: string): st
       if (kill.victim_corporation_id === numericId && kill.victim_corporation_name) return kill.victim_corporation_name;
     } else if (kind === 'alliance') {
       if (kill.victim_alliance_id === numericId && kill.victim_alliance_name) return kill.victim_alliance_name;
+    } else if (kind === 'constellation') {
+      if (kill.constellation_id === numericId && kill.constellation_name) return kill.constellation_name;
+    } else if (kind === 'region') {
+      if (kill.region_id === numericId && kill.region_name) return kill.region_name;
     } else if (kill.solar_system_id === numericId && kill.solar_system_name) {
       return kill.solar_system_name;
     }
@@ -57,7 +63,7 @@ export function EntityPage() {
   const [error, setError] = useState('');
 
   const validationError = !kind
-    ? 'Entity kind must be character, corporation, alliance, or system.'
+    ? 'Entity kind must be character, corporation, alliance, system, constellation, or region.'
     : !id ? 'Entity ID must be a positive integer.' : '';
 
   useEffect(() => {
@@ -131,7 +137,7 @@ export function EntityPage() {
   const names = useEntityNames(nameIds);
   const entityName = kind && id ? names[Number(id)] || firstEntityName(kills, kind, id) : null;
   const heading = entityName || (kind ? `${labels[kind]} ${id || rawId || 'unknown'}` : 'Unknown entity');
-  const image = kind && kind !== 'system' && id ? entityImage(kind, Number(id), 128) : undefined;
+  const image = kind && ['character', 'corporation', 'alliance'].includes(kind) && id ? entityImage(kind, Number(id), 128) : undefined;
   const nextCursor = response?.pagination?.hasMore && response.pagination.cursor !== null && response.pagination.cursor !== undefined
     ? String(response.pagination.cursor)
     : null;

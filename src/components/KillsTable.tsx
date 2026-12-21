@@ -98,8 +98,8 @@ export const KillsTable = memo(function KillsTable({ kills, loading = false, err
               <span className="kill-location-icon"><MapPin size={14} aria-hidden="true" /></span>
               <div>
                 <span className="kill-system-line"><Link to={`/entity/system/${kill.solar_system_id}`}>{systemName}</Link><em className={`security-${securityClass(kill.solar_system_security)}`}>{kill.solar_system_security?.toFixed(1) ?? '—'}</em></span>
-                {constellationName && (kill.constellation_id ? <Link className="kill-constellation" to={`/kills?constellation=${kill.constellation_id}`}>{constellationName}</Link> : <span className="kill-constellation">{constellationName}</span>)}
-                {kill.region_id ? <Link className="kill-region" to={`/kills?region_id=${kill.region_id}`}>{regionName}</Link> : <span className="kill-region">{regionName}</span>}
+                {constellationName && (kill.constellation_id ? <Link className="kill-constellation" to={`/entity/constellation/${kill.constellation_id}`}>{constellationName}</Link> : <span className="kill-constellation">{constellationName}</span>)}
+                {kill.region_id ? <Link className="kill-region" to={`/entity/region/${kill.region_id}`}>{regionName}</Link> : <span className="kill-region">{regionName}</span>}
               </div>
             </div>
             <div className="kill-details"><span>{relativeTime(kill.killmail_time)}</span><span className="kill-attacker-count"><Users size={12} aria-hidden="true" />{formatNumber(kill.attacker_count)}</span></div>

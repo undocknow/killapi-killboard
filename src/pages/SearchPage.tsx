@@ -11,8 +11,8 @@ function hitLink(hit: UniversalHit): string {
   if (hit.type === 'system') return `/entity/system/${id}`;
   if (hit.type === 'ship') return `/kills?ship_type=${id}`;
   if (hit.type === 'shipgroup') return `/kills?ship_group=${id}`;
-  if (hit.type === 'region') return `/kills?region=${id}`;
-  if (hit.type === 'constellation') return `/kills?constellation=${id}`;
+  if (hit.type === 'region') return `/entity/region/${id}`;
+  if (hit.type === 'constellation') return `/entity/constellation/${id}`;
   return `/kills?item_type=${id}`;
 }
 

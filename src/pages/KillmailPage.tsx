@@ -287,7 +287,7 @@ function KillInfoStats({ detail, names, interactive = true }: { detail: KillDeta
       <div className="kill-info-stats">
         <div><span>Ship</span><strong>{shipImage(victim.ship_type_id, 16) && <img src={shipImage(victim.ship_type_id, 16)} alt="" width="16" height="16" />}<Link to={`/kills?ship_type_id=${victim.ship_type_id}`}>{shipName}</Link>{victim.ship_group_name && <small>({victim.ship_group_name})</small>}</strong></div>
         <div><span>System</span><strong><MapPin size={16} /><Link to={`/entity/system/${detail.solar_system_id}`}><em className={killSecurityClass(detail.solar_system_security)}>{detail.solar_system_security?.toFixed(1) ?? '—'}</em> {systemName}</Link></strong></div>
-        <div><span>Region</span><strong>{detail.region_id !== null ? <Link to={`/kills?region_id=${detail.region_id}`}>{regionName}</Link> : regionName}</strong></div>
+        <div><span>Region</span><strong>{detail.region_id !== null ? <Link to={`/entity/region/${detail.region_id}`}>{regionName}</Link> : regionName}</strong></div>
         {location && <div className="kill-info-location" title={location} aria-label={`Location: ${location}`}><span>Location</span><strong title={location}>{location}</strong></div>}
         {distance !== null && <div><span>Distance</span><strong>{formatNumber(distance)} m</strong></div>}
         <div><span>Time</span><strong>{interactive ? relativeTime(detail.killmail_time) : formatTime(detail.killmail_time)}</strong></div>
