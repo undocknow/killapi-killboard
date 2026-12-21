@@ -153,6 +153,15 @@ export interface Top10Response {
   generatedAt: string;
   sampleSize: number;
   truncated?: boolean;
+  activity?: {
+    characters: number;
+    corporations: number;
+    alliances: number;
+    ships: number;
+    systems: number;
+    regions: number;
+    kills: number;
+  };
   topValue: TopKill[];
   ships?: TopRank[];
   shipGroups?: TopRank[];

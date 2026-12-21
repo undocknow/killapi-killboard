@@ -134,6 +134,42 @@ function ValuableCard({ kill, detail, names }: { kill: TopKill; detail?: Valuabl
   );
 }
 
+function ActivityWidget({ activity, loading, error, periodLabel, onRetry }: {
+  activity: TopKResponse['activity'];
+  loading: boolean;
+  error: string;
+  periodLabel: string;
+  onRetry: () => void;
+}) {
+  if (loading) return (
+    <section className="activity-widget glass-panel" aria-busy="true">
+      <header><h2>Current Activity</h2><p>Active PVP ({periodLabel.toLowerCase()})</p></header>
+      <div className="activity-rows" aria-hidden="true">{Array.from({ length: 7 }, (_, index) => <span className="activity-skeleton" key={index} />)}</div>
+    </section>
+  );
+  if (error || !activity) return error ? (
+    <section className="activity-widget glass-panel">
+      <header><h2>Current Activity</h2><p>Active PVP ({periodLabel.toLowerCase()})</p></header>
+      <div className="activity-error" role="status">{error.includes('timed out') || error.startsWith('408:') ? 'Activity timed out.' : 'Activity unavailable.'}<button type="button" onClick={onRetry}>Retry</button></div>
+    </section>
+  ) : null;
+  const rows: Array<[string, number]> = [
+    ['Characters', activity.characters],
+    ['Corporations', activity.corporations],
+    ['Alliances', activity.alliances],
+    ['Ships', activity.ships],
+    ['Systems', activity.systems],
+    ['Regions', activity.regions],
+    ['Total Kills', activity.kills],
+  ];
+  return (
+    <section className="activity-widget glass-panel" aria-label={`Current Activity — Active PVP ${periodLabel.toLowerCase()}`}>
+      <header><h2>Current Activity</h2><p>Active PVP ({periodLabel.toLowerCase()})</p></header>
+      <div className="activity-rows">{rows.map(([label, value]) => <div className="activity-row" key={label}><span>{label}</span><strong>{formatNumber(value)}</strong></div>)}</div>
+    </section>
+  );
+}
+
 function streamKill(event: StreamEvent): KillSummary | null {
   const object = (value: unknown): Record<string, unknown> => value && typeof value === 'object' ? value as Record<string, unknown> : {};
   const number = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -386,6 +422,7 @@ export function HomePage() {
           </section>
         </div>
         <aside className="home-top-list" aria-label={`Top pilots and places — ${topPeriodLabel}`}>
+          <ActivityWidget activity={top?.activity} loading={topLoading} error={topError} periodLabel={topPeriodLabel} onRetry={retryTop} />
           <div className="home-top-meta" title={topTruncated ? `${topPeriodTitle} — ${topTruncatedNote}` : topPeriodTitle}>
             <strong>{topPeriodLabel}</strong>
             {topGeneratedLabel && <small>Updated {topGeneratedLabel}</small>}

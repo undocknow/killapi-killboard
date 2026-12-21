@@ -335,3 +335,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.activity-widget { margin-bottom: 16px; overflow: hidden; }
+.activity-widget header { padding: 12px 10px 10px; text-align: center; border-bottom: 1px solid color-mix(in srgb, var(--color-text-primary) 7.843%, transparent); }
+.activity-widget h2 { margin: 0 0 2px; color: var(--brand-hover); font-size: .7rem; font-weight: 600; letter-spacing: .01em; }
+.activity-widget header p { margin: 0; color: var(--color-text-primary); font-size: .7rem; font-weight: 600; }
+.activity-rows { display: grid; padding: 6px; gap: 1px; }
+.activity-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 1.9rem; padding: .35rem .55rem; border-radius: 2px; background: color-mix(in srgb, var(--color-text-primary) 2.4%, transparent); font-size: .65rem; }
+.activity-row:nth-child(even) { background: color-mix(in srgb, var(--color-text-primary) 4.7%, transparent); }
+.activity-row span { color: color-mix(in srgb, var(--color-text-primary) 82%, transparent); }
+.activity-row strong { color: var(--color-text-primary); font-weight: 500; font-variant-numeric: tabular-nums; }
+.activity-skeleton { display: block; height: 1.9rem; border-radius: 2px; background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); animation: top-box-pulse 1.5s ease-in-out infinite alternate; }
+.activity-error { display: grid; gap: 8px; padding: 18px 10px; color: var(--color-text-secondary); font-size: .65rem; text-align: center; }
+.activity-error button { color: var(--brand-hover); }
