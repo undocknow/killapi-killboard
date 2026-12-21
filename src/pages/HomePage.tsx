@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, MapPin, Search } from 'lucide-react';
 import { fetchKills, fetchKill, fetchTopK } from '../api';
@@ -256,6 +256,17 @@ function dayLabel(value: string): string {
   return value.slice(0, 10) === new Date().toISOString().slice(0, 10) ? `Today (${label})` : label;
 }
 
+function killTime(value: string): number {
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? time : 0;
+}
+
+function mergeStreamKill(current: KillSummary[], next: KillSummary, limit: number): KillSummary[] {
+  const merged = [next, ...current.filter((kill) => kill.killmail_id !== next.killmail_id)];
+  merged.sort((left, right) => killTime(right.killmail_time) - killTime(left.killmail_time) || right.killmail_id - left.killmail_id);
+  return merged.slice(0, limit);
+}
+
 export function HomePage() {
   const [filter, setFilter] = useState('all');
   const [limit, setLimit] = useState(50);
@@ -276,6 +287,7 @@ export function HomePage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(1);
+  const killsRef = useRef<KillSummary[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -283,6 +295,7 @@ export function HomePage() {
     const dateWindow = selectedDate ? { from: `${selectedDate}T00:00:00Z`, to: `${selectedDate}T23:59:59Z` } : {};
     try {
       const result = await fetchKills({ ...dateWindow, limit, before: cursor, type: filter === 'all' ? undefined : filter });
+      killsRef.current = result.data;
       setKills(result.data);
       setNextCursor(result.pagination.cursor ? String(result.pagination.cursor) : null);
       setHasMore(result.pagination.hasMore);
@@ -340,9 +353,20 @@ export function HomePage() {
       if (cursor || selectedDate || filter !== 'all') return;
       const next = streamKill(event);
       if (!next) return;
-      setKills((current) => [next, ...current.filter((kill) => kill.killmail_id !== next.killmail_id)].slice(0, limit));
+      const current = killsRef.current;
+      const duplicate = current.some((kill) => kill.killmail_id === next.killmail_id);
+      const oldest = current.length >= limit ? killTime(current[current.length - 1].killmail_time) : -Infinity;
+      if (!duplicate && killTime(next.killmail_time) < oldest) return;
+      const merged = mergeStreamKill(current, next, limit);
+      if (!merged.some((kill) => kill.killmail_id === next.killmail_id)) return;
+      killsRef.current = merged;
+      setKills(merged);
       void fetchKill(String(next.killmail_id)).then((detail) => {
-        setKills((current) => current.map((kill) => kill.killmail_id === next.killmail_id ? detailToSummary(detail, kill) : kill));
+        setKills((current) => {
+          const updated = current.map((kill) => kill.killmail_id === next.killmail_id ? detailToSummary(detail, kill) : kill);
+          killsRef.current = updated;
+          return updated;
+        });
       }).catch(() => {});
     },
     onStatus: setLiveStatus,
@@ -381,7 +405,8 @@ export function HomePage() {
   const topBoxes = useMemo(() => homeTopBoxes.map((box) => ({ ...box, entries: rankTop(top, box.kind, names, box.limit) ?? [] })), [names, top]);
   const valuable = top?.topValue || [];
   const visibleValuable = useMemo(() => valuableTab === 'kills' ? valuable : valuable.filter((kill) => valuableTab === 'ships' ? !valuableIsStructure(kill, valuableDetails[kill.killID]) : valuableIsStructure(kill, valuableDetails[kill.killID])), [valuable, valuableTab, valuableDetails]);
-  const dayHeading = selectedDate ? dayLabel(selectedDate) : kills[0] ? dayLabel(kills[0].killmail_time) : 'Latest';
+  const newestKill = kills.reduce<KillSummary | undefined>((latest, kill) => !latest || killTime(kill.killmail_time) > killTime(latest.killmail_time) ? kill : latest, undefined);
+  const dayHeading = selectedDate ? dayLabel(selectedDate) : newestKill ? dayLabel(newestKill.killmail_time) : 'Latest';
   const retryTop = () => setTopReloadKey((value) => value + 1);
 
   const changeFilter = (value: string) => { setFilter(value); setCursor(undefined); setCursorHistory([]); setPage(1); };
