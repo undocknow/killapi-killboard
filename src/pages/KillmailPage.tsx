@@ -549,7 +549,7 @@ export function KillmailPage() {
               <div className="kill-tile"><span><Package size={13} />Dropped</span><strong className="dropped">{formatIsk(detail.dropped_value)}</strong></div>
               <div className="kill-tile"><span><Wrench size={13} />Hull &amp; fit</span><strong className="fitted">{formatIsk(detail.fitted_value)}</strong></div>
               <div className="kill-tile"><span><Zap size={13} />Damage</span><strong className="damage">{formatNumber(detail.total_damage)}</strong></div>
-              <div className="kill-tile"><span><Users size={13} />Attackers</span><strong className="attackers">{formatNumber(detail.attacker_count)}</strong></div>
+              <div className="kill-hero-tiles-secondary"><div className="kill-tile"><span><Users size={13} />Attackers</span><strong className="attackers">{formatNumber(detail.attacker_count)}</strong></div></div>
             </div>
             <div className="kill-hero-actions">{detail.is_solo && <span className="kill-hero-badge solo"><Swords size={13} />Solo</span>}{detail.is_npc && <span className="kill-hero-badge npc"><Bot size={13} />NPC</span>}<Link className="kill-hero-button" to={`/battle/${detail.killmail_id}?killmail=${detail.killmail_id}`}><Swords size={13} />Battle report</Link><SiblingsMenu siblings={detail.siblings} names={names} /><OpenInMenu detail={detail} systemName={systemName} /><button className="kill-hero-button" type="button" onClick={() => void copyText(detail.killmail_hash, 'hash')}>{copyStatus?.target === 'hash' && copyStatus.ok ? <Check size={13} /> : <Copy size={13} />}{copyStatus?.target === 'hash' ? (copyStatus.ok ? 'Hash copied' : 'Copy failed') : 'Copy hash'}</button></div>
           </div>
