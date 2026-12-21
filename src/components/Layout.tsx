@@ -21,7 +21,7 @@ export function Layout() {
         </div>
       </header>
       <main className="page-content"><Outlet /></main>
-      <footer className="site-footer"><span>WinterCo Killboard</span><span>API <code>{getApiBase()}</code><a href="https://github.com/undocknow/killapi" target="_blank" rel="noreferrer" aria-label="killapi repository"><ExternalLink size={13} /></a></span></footer>
+      <footer className="site-footer"><span>WinterCo Killboard</span><span>API <code>{getApiBase()}</code><a href={getApiBase()} target="_blank" rel="noreferrer" aria-label="killapi API"><ExternalLink size={13} /></a></span></footer>
     </div>
   );
 }
