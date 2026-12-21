@@ -1,4 +1,4 @@
-const STRUCTURE_GROUP_PATTERN = /structure|citadel|keepstar|fortizar|raitaru|azbel|athanor|tatara|sotiyo|pharolux|ansiblex|metenox|upwell/i;
+const STRUCTURE_GROUP_PATTERN = /structure|citadel|refinery|engineering complex|keepstar|fortizar|raitaru|azbel|athanor|tatara|sotiyo|pharolux|ansiblex|metenox|moon drill|skyhook|sovereignty hub|infrastructure hub|jump gate|cynosural|upwell/i;
 
 export type VictimPrimaryKind = 'character' | 'corporation' | 'alliance' | 'none';
 
