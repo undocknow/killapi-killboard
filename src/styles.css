@@ -348,3 +348,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .activity-skeleton { display: block; height: 1.9rem; border-radius: 2px; background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); animation: top-box-pulse 1.5s ease-in-out infinite alternate; }
 .activity-error { display: grid; gap: 8px; padding: 18px 10px; color: var(--color-text-secondary); font-size: .65rem; text-align: center; }
 .activity-error button { color: var(--brand-hover); }
+
+.identity-name-row { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.identity-name-row > * { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.identity-ship { flex: none; color: var(--color-text-secondary); font-size: 12px; line-height: 16px; }
+.identity-ship a { color: inherit; }
+.identity-ship a:hover { color: var(--color-brand-primary); }

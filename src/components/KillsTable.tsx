@@ -26,7 +26,10 @@ const Identity = memo(function Identity({ characterId, name, corporationId, corp
         {allianceId ? <Link to={`/entity/alliance/${allianceId}`} aria-label={`Alliance: ${alliance || `Alliance ${allianceId}`}`}><img src={entityImage('alliance', allianceId, 24)} alt="" width="24" height="24" loading="lazy" /></Link> : <span className="kill-badge-placeholder" aria-hidden="true" />}
       </div>
       <div className="kill-identity-copy">
-        {primaryLink ? <Link className="identity-primary" to={primaryLink}>{ship ? `${name} (${ship})` : name}</Link> : <span className={name === 'Unknown corporation' ? 'identity-placeholder' : 'identity-primary'}>{ship ? `${name} (${ship})` : name}</span>}
+        <div className="identity-name-row">
+          {primaryLink ? <Link className="identity-primary" to={primaryLink}>{name}</Link> : <span className={name === 'Unknown corporation' ? 'identity-placeholder' : 'identity-primary'}>{name}</span>}
+          {ship && ship !== name && <span className="identity-ship">({shipTypeId ? <Link to={`/kills?ship_type_id=${shipTypeId}`}>{ship}</Link> : ship})</span>}
+        </div>
         {primaryKind !== 'corporation' && (corporationId ? <Link className="kill-corporation" to={`/entity/corporation/${corporationId}`}>{corporation}</Link> : corporation && <span className="kill-corporation">{corporation}</span>)}
         {primaryKind !== 'alliance' && allianceId && <Link to={`/entity/alliance/${allianceId}`}>{alliance || `Alliance ${allianceId}`}</Link>}
       </div>
