@@ -6,6 +6,7 @@ import { characterImage, entityImage, formatIsk, formatNumber, formatTime, relat
 import { EmptyState, ErrorState, Loading } from '../components/PageState';
 import { useEntityNames, type NameMap } from '../entityNames';
 import type { Attacker, KillDetail, KillItem } from '../types';
+import { isStructureGroupName, resolveStructureVictim, type VictimPrimaryKind } from '../victim';
 
 type Tab = 'overview' | 'fitting' | 'raw' | 'eft';
 type CopyTarget = 'hash' | 'eft';
@@ -15,6 +16,26 @@ type WheelGroup = 'top' | 'right' | 'bottom' | 'left' | 'sub';
 interface FittingEntry { type_id: number; name: string | null; quantity: number; }
 interface FittingGroup { slot: string; items: FittingEntry[]; }
 interface WheelSlot { group: WheelGroup; position: CSSProperties; item?: KillItem; ammo?: KillItem; }
+
+interface VictimView {
+  primary: string;
+  secondary: string | null;
+  primaryKind: VictimPrimaryKind;
+  character: string | null;
+  corporation: string | null;
+  alliance: string | null;
+  structure: boolean;
+}
+
+function victimView(victim: KillDetail['victim'], names: NameMap, isNpc: boolean): VictimView {
+  const character = (victim.character_id !== null ? names[victim.character_id] : '') || victim.character_name || null;
+  const corporation = (victim.corporation_id !== null ? names[victim.corporation_id] : '') || victim.corporation_name || (victim.corporation_id !== null ? `Corporation ${victim.corporation_id}` : null);
+  const alliance = (victim.alliance_id !== null ? names[victim.alliance_id] : '') || victim.alliance_name || (victim.alliance_id !== null ? `Alliance ${victim.alliance_id}` : null);
+  const structure = victim.character_id === null && isStructureGroupName(victim.ship_group_name);
+  if (structure) return { ...resolveStructureVictim({ corporation, alliance, isNpc }), character, corporation, alliance, structure };
+  const primary = character || (victim.character_id !== null ? `Character ${victim.character_id}` : isNpc ? 'NPC' : 'Unknown victim');
+  return { primary, secondary: null, primaryKind: character ? 'character' : 'none', character, corporation, alliance, structure: false };
+}
 
 const tabs: Array<{ id: Tab; label: string }> = [
   { id: 'overview', label: 'Overview' },
@@ -287,7 +308,15 @@ function KillInfoStats({ detail, names, interactive = true }: { detail: KillDeta
 
 function VictimCard({ detail, names }: { detail: KillDetail; names: NameMap }) {
   const { victim } = detail;
-  const victimName = names[victim.character_id ?? -1] || victim.character_name || (victim.character_id !== null ? `Character ${victim.character_id}` : detail.is_npc ? 'NPC' : 'Unknown victim');
+  const view = victimView(victim, names, detail.is_npc);
+  const victimName = view.primary;
+  const primaryLink = view.primaryKind === 'character' && victim.character_id !== null
+    ? `/entity/character/${victim.character_id}`
+    : view.primaryKind === 'corporation' && victim.corporation_id !== null
+      ? `/entity/corporation/${victim.corporation_id}`
+      : view.primaryKind === 'alliance' && victim.alliance_id !== null
+        ? `/entity/alliance/${victim.alliance_id}`
+        : null;
   const portrait = characterImage(victim.character_id, 252);
   return (
     <div className="kill-victim-card">
@@ -295,7 +324,7 @@ function VictimCard({ detail, names }: { detail: KillDetail; names: NameMap }) {
         {portrait ? <img src={portrait} alt={victimName} width="252" height="252" /> : <div className="kill-no-portrait"><Building2 size={36} /></div>}
         <div className="kill-victim-badges">{detail.is_solo && <b>SOLO</b>}{detail.is_npc && <b>NPC</b>}{detail.total_value >= 1e9 && <b>{formatIsk(detail.total_value).replace(/ ISK$/, '')}</b>}</div>
         <div className="kill-victim-logos">{victim.corporation_id !== null && <Link to={`/entity/corporation/${victim.corporation_id}`}><img src={entityImage('corporation', victim.corporation_id, 64)} alt="" width="40" height="40" /></Link>}{victim.alliance_id !== null && <Link to={`/entity/alliance/${victim.alliance_id}`}><img src={entityImage('alliance', victim.alliance_id, 64)} alt="" width="40" height="40" /></Link>}</div>
-        <div className="kill-victim-name"><strong>{victim.character_id !== null ? <Link to={`/entity/character/${victim.character_id}`}>{victimName}</Link> : victimName}</strong>{victim.corporation_id !== null && <Link to={`/entity/corporation/${victim.corporation_id}`}>{names[victim.corporation_id] || victim.corporation_name || `Corporation ${victim.corporation_id}`}</Link>}{victim.alliance_id !== null && <Link to={`/entity/alliance/${victim.alliance_id}`}>{names[victim.alliance_id] || victim.alliance_name || `Alliance ${victim.alliance_id}`}</Link>}</div>
+        <div className="kill-victim-name"><strong>{primaryLink ? <Link to={primaryLink}>{victimName}</Link> : victimName}</strong>{view.primaryKind !== 'corporation' && victim.corporation_id !== null && <Link to={`/entity/corporation/${victim.corporation_id}`}>{view.corporation}</Link>}{view.primaryKind !== 'alliance' && victim.alliance_id !== null && <Link to={`/entity/alliance/${victim.alliance_id}`}>{view.alliance}</Link>}</div>
       </div>
       <KillInfoStats detail={detail} names={names} />
     </div>
@@ -304,8 +333,9 @@ function VictimCard({ detail, names }: { detail: KillDetail; names: NameMap }) {
 
 function VictimCompact({ detail, names }: { detail: KillDetail; names: NameMap }) {
   const { victim } = detail;
-  const victimName = names[victim.character_id ?? -1] || victim.character_name || (victim.character_id !== null ? `Character ${victim.character_id}` : detail.is_npc ? 'NPC' : 'Unknown victim');
-  return <div className="kill-victim-compact"><div className="kill-compact-identity">{characterImage(victim.character_id, 64) && <Link to={victim.character_id !== null ? `/entity/character/${victim.character_id}` : '#'}><img src={characterImage(victim.character_id, 64)} alt="" width="64" height="64" /></Link>}<div><strong>{victimName}</strong><span>{names[victim.corporation_id ?? -1] || victim.corporation_name || 'No corporation'}</span><small>{names[victim.alliance_id ?? -1] || victim.alliance_name || ''}</small></div>{victim.corporation_id !== null && <img src={entityImage('corporation', victim.corporation_id, 64)} alt="" width="64" height="64" />}{victim.alliance_id !== null && <img src={entityImage('alliance', victim.alliance_id, 64)} alt="" width="64" height="64" />}</div><KillInfoStats detail={detail} names={names} interactive={false} /></div>;
+  const view = victimView(victim, names, detail.is_npc);
+  const secondary = view.structure ? view.secondary : view.corporation || 'No corporation';
+  return <div className="kill-victim-compact"><div className="kill-compact-identity">{characterImage(victim.character_id, 64) && <Link to={victim.character_id !== null ? `/entity/character/${victim.character_id}` : '#'}><img src={characterImage(victim.character_id, 64)} alt="" width="64" height="64" /></Link>}<div><strong>{view.primary}</strong>{secondary && <span>{secondary}</span>}{!view.structure && <small>{view.alliance || ''}</small>}</div>{victim.corporation_id !== null && <img src={entityImage('corporation', victim.corporation_id, 64)} alt="" width="64" height="64" />}{victim.alliance_id !== null && <img src={entityImage('alliance', victim.alliance_id, 64)} alt="" width="64" height="64" />}</div><KillInfoStats detail={detail} names={names} interactive={false} /></div>;
 }
 
 function attackerName(attacker: Attacker, names: NameMap): string {
@@ -496,7 +526,7 @@ export function KillmailPage() {
 
   const { victim } = detail;
   const finalBlow = detail.attackers.find((attacker) => attacker.final_blow);
-  const victimName = names[victim.character_id ?? -1] || victim.character_name || (victim.character_id !== null ? `Character ${victim.character_id}` : detail.is_npc ? 'NPC' : 'Unknown victim');
+  const victimName = victimView(victim, names, detail.is_npc).primary;
   const finalBlowName = finalBlow ? attackerName(finalBlow, names) : 'one attacker';
   const shipName = typeLabel(victim.ship_name, victim.ship_type_id, 'Ship type', names);
   const systemName = names[detail.solar_system_id] || detail.solar_system_name || `System ${detail.solar_system_id}`;

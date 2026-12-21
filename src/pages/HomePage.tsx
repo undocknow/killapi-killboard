@@ -7,6 +7,7 @@ import { characterImage, entityImage, formatIsk, formatNumber, formatTime, shipI
 import type { KillDetail, KillSummary, TopKill, TopKResponse } from '../types';
 import { KillsTable } from '../components/KillsTable';
 import { useEntityNames, type NameMap } from '../entityNames';
+import { isStructureGroupName, resolveStructureVictim } from '../victim';
 
 const filters = [
   ['all', 'All'], ['highsec', 'High'], ['lowsec', 'Low'], ['nullsec', 'Null'], ['wspace', 'W-Space'],
@@ -42,8 +43,6 @@ function rankTop(top: TopKResponse | null, kind: RankKind, names: NameMap, limit
   }).slice(0, limit);
 }
 
-const STRUCTURE_GROUP_PATTERN = /structure|citadel|keepstar|fortizar|raitaru|azbel|athanor|tatara|sotiyo|pharolux|ansiblex|metenox|upwell/i;
-
 function topWindowLabel(window: string | undefined): string {
   if (!window) return 'Last 7 days';
   const value = window.trim();
@@ -65,21 +64,23 @@ interface ValuableDetail {
   shipName: string | null;
   victimName: string | null;
   victimCorporationName: string | null;
+  victimAllianceName: string | null;
 }
 
 function valuableDetailFromKill(detail: KillDetail): ValuableDetail {
   return {
-    isStructure: STRUCTURE_GROUP_PATTERN.test(detail.victim.ship_group_name || ''),
+    isStructure: isStructureGroupName(detail.victim.ship_group_name),
     shipName: detail.victim.ship_name,
     victimName: detail.victim.character_name,
     victimCorporationName: detail.victim.corporation_name,
+    victimAllianceName: detail.victim.alliance_name,
   };
 }
 
 function valuableIsStructure(kill: TopKill, detail: ValuableDetail | undefined): boolean {
   if (typeof kill.isStructure === 'boolean') return kill.isStructure;
   const category = kill.category || kill.shipGroupName;
-  if (category) return STRUCTURE_GROUP_PATTERN.test(category);
+  if (category) return isStructureGroupName(category);
   return detail?.isStructure ?? false;
 }
 
@@ -114,14 +115,21 @@ function TopRankCard({ title, entries, loading, error, onRetry, periodLabel }: {
 
 function ValuableCard({ kill, detail, names }: { kill: TopKill; detail?: ValuableDetail; names: NameMap }) {
   const name = kill.shipName || detail?.shipName || names[kill.shipID] || kill.victimName || `Ship ${kill.shipID}`;
-  const victim = kill.victimName || detail?.victimName || (kill.victimCharacterID ? names[kill.victimCharacterID] : '') || 'Unknown victim';
+  const victimCharacter = kill.victimName || detail?.victimName || (kill.victimCharacterID ? names[kill.victimCharacterID] : '') || '';
   const corporation = kill.victimCorporationName || detail?.victimCorporationName || (kill.victimCorporationID ? names[kill.victimCorporationID] : '') || '';
+  const alliance = kill.victimAllianceName || detail?.victimAllianceName || (kill.victimAllianceID ? names[kill.victimAllianceID] : '') || '';
+  const structure = valuableIsStructure(kill, detail);
+  const structureIdentity = structure && !victimCharacter && !kill.victimCharacterID
+    ? resolveStructureVictim({ corporation, alliance })
+    : null;
+  const victim = structureIdentity ? structureIdentity.primary : victimCharacter || 'Unknown victim';
+  const secondary = structureIdentity ? structureIdentity.secondary : corporation;
   return (
     <Link className="valuable-card" to={`/killmail/${kill.killID}`}>
       {shipRender(kill.shipID, 256) && <img className="valuable-ship" src={shipRender(kill.shipID, 256)} alt={name} width="256" height="256" loading="lazy" />}
       <span className="valuable-shade" />
       <span className="valuable-isk">{formatIsk(kill.value).replace(/ ISK$/, '')}</span>
-      <span className="valuable-labels"><strong>{name}</strong><span>{victim}</span>{corporation && <span>{corporation}</span>}</span>
+      <span className="valuable-labels"><strong>{name}</strong><span>{victim}</span>{secondary && <span>{secondary}</span>}</span>
     </Link>
   );
 }

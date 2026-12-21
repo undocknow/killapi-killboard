@@ -5,10 +5,18 @@ import { characterImage, entityImage, formatIsk, formatNumber, formatTime, relat
 import { useEntityNames } from '../entityNames';
 import type { KillSummary } from '../types';
 import { EmptyState, ErrorState, Loading } from './PageState';
+import { isStructureGroupName, resolveStructureVictim, type VictimPrimaryKind } from '../victim';
 
-const Identity = memo(function Identity({ characterId, name, corporationId, corporation, allianceId, alliance, ship, shipTypeId }: { characterId: number | null; name: string; corporationId: number | null; corporation: string; allianceId: number | null; alliance: string | null; ship?: string | null; shipTypeId?: number | null }) {
+const Identity = memo(function Identity({ characterId, name, corporationId, corporation, allianceId, alliance, ship, shipTypeId, primaryKind = 'character' }: { characterId: number | null; name: string; corporationId: number | null; corporation: string; allianceId: number | null; alliance: string | null; ship?: string | null; shipTypeId?: number | null; primaryKind?: VictimPrimaryKind }) {
   const portrait = characterImage(characterId, 48);
   const shipIcon = shipImage(shipTypeId, 48);
+  const primaryLink = primaryKind === 'character' && characterId
+    ? `/entity/character/${characterId}`
+    : primaryKind === 'corporation' && corporationId
+      ? `/entity/corporation/${corporationId}`
+      : primaryKind === 'alliance' && allianceId
+        ? `/entity/alliance/${allianceId}`
+        : null;
   return (
     <div className="kill-identity">
       {shipIcon && <img className="kill-identity-ship-icon" src={shipIcon} alt={ship || ''} width="48" height="48" loading="lazy" />}
@@ -18,9 +26,9 @@ const Identity = memo(function Identity({ characterId, name, corporationId, corp
         {allianceId ? <Link to={`/entity/alliance/${allianceId}`} aria-label={`Alliance: ${alliance || `Alliance ${allianceId}`}`}><img src={entityImage('alliance', allianceId, 24)} alt="" width="24" height="24" loading="lazy" /></Link> : <span className="kill-badge-placeholder" aria-hidden="true" />}
       </div>
       <div className="kill-identity-copy">
-        {characterId ? <Link className="identity-primary" to={`/entity/character/${characterId}`}>{ship ? `${name} (${ship})` : name}</Link> : <span className={name === 'Unknown corporation' ? 'identity-placeholder' : 'identity-primary'}>{ship ? `${name} (${ship})` : name}</span>}
-        {corporationId ? <Link className="kill-corporation" to={`/entity/corporation/${corporationId}`}>{corporation}</Link> : <span className="kill-corporation">{corporation}</span>}
-        {allianceId && <Link to={`/entity/alliance/${allianceId}`}>{alliance || `Alliance ${allianceId}`}</Link>}
+        {primaryLink ? <Link className="identity-primary" to={primaryLink}>{ship ? `${name} (${ship})` : name}</Link> : <span className={name === 'Unknown corporation' ? 'identity-placeholder' : 'identity-primary'}>{ship ? `${name} (${ship})` : name}</span>}
+        {primaryKind !== 'corporation' && (corporationId ? <Link className="kill-corporation" to={`/entity/corporation/${corporationId}`}>{corporation}</Link> : corporation && <span className="kill-corporation">{corporation}</span>)}
+        {primaryKind !== 'alliance' && allianceId && <Link to={`/entity/alliance/${allianceId}`}>{alliance || `Alliance ${allianceId}`}</Link>}
       </div>
     </div>
   );
@@ -49,9 +57,15 @@ export const KillsTable = memo(function KillsTable({ kills, loading = false, err
       {kills.map((kill, index) => {
         const shipName = kill.ship_name || names[kill.ship_type_id] || 'Unknown ship';
         const shipGroup = kill.ship_group_name === shipName ? null : kill.ship_group_name || names[kill.ship_group_id ?? -1] || `Ship type ${kill.ship_type_id}`;
-        const victimName = kill.victim_character_name || names[kill.victim_character_id ?? -1] || (kill.victim_character_id ? `Character ${kill.victim_character_id}` : kill.is_npc ? 'NPC' : 'Unknown victim');
-        const victimCorp = kill.victim_corporation_name || names[kill.victim_corporation_id ?? -1] || (kill.victim_corporation_id ? `Corporation ${kill.victim_corporation_id}` : 'No corporation');
-        const victimAlliance = kill.victim_alliance_name || names[kill.victim_alliance_id ?? -1] || (kill.victim_alliance_id ? `Alliance ${kill.victim_alliance_id}` : null);
+        const victimCorpName = kill.victim_corporation_name || names[kill.victim_corporation_id ?? -1] || (kill.victim_corporation_id ? `Corporation ${kill.victim_corporation_id}` : null);
+        const victimAllianceName = kill.victim_alliance_name || names[kill.victim_alliance_id ?? -1] || (kill.victim_alliance_id ? `Alliance ${kill.victim_alliance_id}` : null);
+        const structureVictim = isStructureGroupName(kill.ship_group_name) && !kill.victim_character_id && !kill.victim_character_name
+          ? resolveStructureVictim({ corporation: victimCorpName, alliance: victimAllianceName, isNpc: kill.is_npc })
+          : null;
+        const victimName = structureVictim?.primary || kill.victim_character_name || names[kill.victim_character_id ?? -1] || (kill.victim_character_id ? `Character ${kill.victim_character_id}` : kill.is_npc ? 'NPC' : 'Unknown victim');
+        const victimCorp = structureVictim ? (victimCorpName || '') : (victimCorpName || 'No corporation');
+        const victimAlliance = structureVictim?.primaryKind === 'alliance' ? null : victimAllianceName;
+        const victimSecondary = structureVictim ? structureVictim.secondary : victimCorp;
         const finalShip = kill.final_blow_ship_name || names[kill.final_blow_ship_type_id ?? -1];
         const finalName = kill.final_blow_character_name || names[kill.final_blow_character_id ?? -1] || (kill.final_blow_character_id ? `Character ${kill.final_blow_character_id}` : finalShip || (kill.is_npc ? 'NPC' : 'Unknown attacker'));
         const finalCorp = kill.final_blow_corporation_name || names[kill.final_blow_corporation_id ?? -1] || (kill.final_blow_corporation_id ? `Corporation ${kill.final_blow_corporation_id}` : 'Unknown corporation');
@@ -69,11 +83,11 @@ export const KillsTable = memo(function KillsTable({ kills, loading = false, err
                 <Link to={`/killmail/${kill.killmail_id}`}>{shipName}</Link>
                 {shipGroup && <span className="kill-ship-group">{shipGroup}</span>}
                 <span className="kill-ship-isk">{valueLabel}</span>
-                <span className="kill-mobile-summary">{victimName} · {victimCorp}</span>
+                <span className="kill-mobile-summary">{victimName}{victimSecondary ? ` · ${victimSecondary}` : ''}</span>
                 <span className="kill-mobile-isk">{valueLabel}</span>
               </div>
             </div>
-            <Identity characterId={kill.victim_character_id} name={victimName} corporationId={kill.victim_corporation_id} corporation={victimCorp} allianceId={kill.victim_alliance_id} alliance={victimAlliance} />
+            <Identity characterId={kill.victim_character_id} name={victimName} corporationId={kill.victim_corporation_id} corporation={victimCorp} allianceId={kill.victim_alliance_id} alliance={victimAlliance} primaryKind={structureVictim?.primaryKind} />
             <Identity characterId={kill.final_blow_character_id} name={finalName} corporationId={kill.final_blow_corporation_id} corporation={finalCorp} allianceId={kill.final_blow_alliance_id} alliance={finalAlliance} ship={finalShip} shipTypeId={kill.final_blow_ship_type_id} />
             <div className="kill-location">
               <span className="kill-location-icon"><MapPin size={14} aria-hidden="true" /></span>

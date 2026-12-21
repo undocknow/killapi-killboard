@@ -136,6 +136,7 @@ export interface TopKill {
   isStructure?: boolean | null;
   shipGroupName?: string | null;
   victimCorporationName?: string | null;
+  victimAllianceName?: string | null;
 }
 
 export interface TopRank {
