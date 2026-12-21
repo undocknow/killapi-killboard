@@ -30,6 +30,8 @@ export interface KillSummary {
   solar_system_id: number;
   solar_system_name: string | null;
   solar_system_security: number | null;
+  constellation_id: number | null;
+  constellation_name: string | null;
   region_id: number | null;
   region_name: string | null;
 }

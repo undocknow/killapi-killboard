@@ -212,6 +212,8 @@ function streamKill(event: StreamEvent): KillSummary | null {
     solar_system_id: number(summary.solar_system_id) ?? 0,
     solar_system_name: null,
     solar_system_security: null,
+    constellation_id: number(summary.constellation_id),
+    constellation_name: null,
     region_id: number(summary.region_id),
     region_name: null,
   };
@@ -244,6 +246,8 @@ function detailToSummary(detail: KillDetail, previous: KillSummary): KillSummary
     final_blow_ship_name: final?.ship_name ?? null,
     solar_system_name: detail.solar_system_name,
     solar_system_security: detail.solar_system_security,
+    constellation_id: detail.constellation_id,
+    constellation_name: detail.constellation_name,
     region_name: detail.region_name,
   };
 }
@@ -380,6 +384,7 @@ export function HomePage() {
       kill.victim_faction_id,
       kill.ship_name ? null : kill.ship_type_id,
       kill.solar_system_name ? null : kill.solar_system_id,
+      kill.constellation_name ? null : kill.constellation_id,
       kill.region_name ? null : kill.region_id,
     ]),
     ...(top?.topValue || []).flatMap((kill) => [kill.shipID, kill.victimCharacterID, kill.victimCorporationID, kill.victimAllianceID]),

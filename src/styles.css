@@ -354,3 +354,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .identity-ship { flex: none; color: var(--color-text-secondary); font-size: 12px; line-height: 16px; }
 .identity-ship a { color: inherit; }
 .identity-ship a:hover { color: var(--color-brand-primary); }
+
+.kill-location .kill-constellation { color: var(--color-text-secondary); font-size: 12px; line-height: 16px; }
+.kill-location .kill-region:hover, .kill-location .kill-constellation:hover { color: var(--color-brand-primary); }
