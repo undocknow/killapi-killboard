@@ -358,3 +358,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .kill-location .kill-constellation { color: var(--color-text-secondary); font-size: 12px; line-height: 16px; }
 .kill-location .kill-region:hover, .kill-location .kill-constellation:hover { color: var(--color-brand-primary); }
+
+.kill-identity-ship-link { display: flex; flex: none; }
+.kill-identity-ship-link:hover .kill-identity-ship-icon { opacity: .8; }
+.kill-victim-portrait > a, .kill-victim-portrait > a > img { display: block; width: 100%; height: 100%; }
+.kill-victim-portrait > a > img { object-fit: cover; }
+.kill-compact-identity > a { flex: none; }

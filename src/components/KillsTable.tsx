@@ -19,8 +19,8 @@ const Identity = memo(function Identity({ characterId, name, corporationId, corp
         : null;
   return (
     <div className="kill-identity">
-      {shipIcon && <img className="kill-identity-ship-icon" src={shipIcon} alt={ship || ''} width="48" height="48" loading="lazy" />}
-      <span className="kill-portrait">{portrait && <img src={portrait} alt="" width="48" height="48" loading="lazy" />}</span>
+      {shipIcon && (shipTypeId ? <Link className="kill-identity-ship-link" to={`/kills?ship_type_id=${shipTypeId}`} aria-label={`Ship type: ${ship || `Ship ${shipTypeId}`}`}><img className="kill-identity-ship-icon" src={shipIcon} alt={ship || ''} width="48" height="48" loading="lazy" /></Link> : <img className="kill-identity-ship-icon" src={shipIcon} alt={ship || ''} width="48" height="48" loading="lazy" />)}
+      {portrait && characterId ? <Link className="kill-portrait" to={`/entity/character/${characterId}`} aria-label={`Character: ${name}`}><img src={portrait} alt="" width="48" height="48" loading="lazy" /></Link> : <span className="kill-portrait">{portrait && <img src={portrait} alt="" width="48" height="48" loading="lazy" />}</span>}
       <div className="kill-identity-badges">
         {corporationId ? <Link to={`/entity/corporation/${corporationId}`} aria-label={`Corporation: ${corporation}`}><img src={entityImage('corporation', corporationId, 24)} alt="" width="24" height="24" loading="lazy" /></Link> : <span className="kill-badge-placeholder" aria-hidden="true" />}
         {allianceId ? <Link to={`/entity/alliance/${allianceId}`} aria-label={`Alliance: ${alliance || `Alliance ${allianceId}`}`}><img src={entityImage('alliance', allianceId, 24)} alt="" width="24" height="24" loading="lazy" /></Link> : <span className="kill-badge-placeholder" aria-hidden="true" />}
