@@ -373,11 +373,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .entity-status { padding: .65rem .8rem; margin-bottom: 1rem; }
 .entity-status-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
 .entity-status-item { min-width: 0; }
-.entity-meter { display: flex; height: 18px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.entity-meter { display: flex; height: 18px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); color: #fff; font-size: 11px; line-height: 18px; text-align: right; }
 .entity-meter span { display: block; min-width: 0; overflow: hidden; white-space: nowrap; }
 .entity-meter-danger, .entity-meter-gang { background: #5a1414; }
 .entity-meter-safe, .entity-meter-solo { background: #0d4a1d; }
-.entity-meter-labels { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 12px; line-height: 16px; }
+.entity-meter-labels { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; font-size: 12px; line-height: 16px; text-align: right; }
 .entity-meter-danger-text { color: #e85d5d; }
 .entity-meter-safe-text { color: #4fc466; }
 @media (max-width: 640px) { .entity-status-grid { grid-template-columns: 1fr; } }
