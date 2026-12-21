@@ -279,6 +279,7 @@ function KillInfoStats({ detail, names, interactive = true }: { detail: KillDeta
   const { victim } = detail;
   const shipName = typeLabel(victim.ship_name, victim.ship_type_id, 'Ship type', names);
   const systemName = names[detail.solar_system_id] || detail.solar_system_name || `System ${detail.solar_system_id}`;
+  const constellationName = detail.constellation_id !== null ? names[detail.constellation_id] || detail.constellation_name || `Constellation ${detail.constellation_id}` : detail.constellation_name || 'Unknown constellation';
   const regionName = detail.region_id !== null ? names[detail.region_id] || detail.region_name || `Region ${detail.region_id}` : detail.region_name || 'Unknown region';
   const location = locationName(detail.location, names);
   const distance = locationDistance(detail.location);
@@ -287,6 +288,7 @@ function KillInfoStats({ detail, names, interactive = true }: { detail: KillDeta
       <div className="kill-info-stats">
         <div><span>Ship</span><strong>{shipImage(victim.ship_type_id, 16) && <img src={shipImage(victim.ship_type_id, 16)} alt="" width="16" height="16" />}<Link to={`/kills?ship_type_id=${victim.ship_type_id}`}>{shipName}</Link>{victim.ship_group_name && <small>({victim.ship_group_name})</small>}</strong></div>
         <div><span>System</span><strong><MapPin size={16} /><Link to={`/entity/system/${detail.solar_system_id}`}><em className={killSecurityClass(detail.solar_system_security)}>{detail.solar_system_security?.toFixed(1) ?? '—'}</em> {systemName}</Link></strong></div>
+        <div><span>Constellation</span><strong>{detail.constellation_id !== null ? <Link to={`/entity/constellation/${detail.constellation_id}`}>{constellationName}</Link> : constellationName}</strong></div>
         <div><span>Region</span><strong>{detail.region_id !== null ? <Link to={`/entity/region/${detail.region_id}`}>{regionName}</Link> : regionName}</strong></div>
         {location && <div className="kill-info-location" title={location} aria-label={`Location: ${location}`}><span>Location</span><strong title={location}>{location}</strong></div>}
         {distance !== null && <div><span>Distance</span><strong>{formatNumber(distance)} m</strong></div>}
@@ -539,7 +541,7 @@ export function KillmailPage() {
       <Link className="back-link" to="/kills"><ArrowLeft size={15} />Back to kills</Link>
       <section className="hero-surface glass-panel kill-hero" aria-labelledby="killmail-title">
         <div className="kill-hero-top">
-          <div className="kill-hero-intro"><h1 id="killmail-title">{headline}</h1><div className="kill-hero-meta"><span><UserRound size={14} />{victimName}</span><Link to={`/entity/system/${detail.solar_system_id}`}><MapPin size={14} /><em className={killSecurityClass(detail.solar_system_security)}>{detail.solar_system_security?.toFixed(1) ?? '—'}</em> {systemName} <small>· {regionName}</small></Link><time dateTime={detail.killmail_time}><Clock size={14} />{formatTime(detail.killmail_time)}<small>({relativeTime(detail.killmail_time)})</small></time>{detail.points > 0 && <span className="kill-points"><Star size={14} />{formatNumber(detail.points)} pts</span>}</div></div>
+          <div className="kill-hero-intro"><h1 id="killmail-title">{headline}</h1><div className="kill-hero-meta"><span><UserRound size={14} />{victimName}</span><Link to={`/entity/system/${detail.solar_system_id}`}><MapPin size={14} /><em className={killSecurityClass(detail.solar_system_security)}>{detail.solar_system_security?.toFixed(1) ?? '—'}</em> {systemName}</Link>{detail.region_id !== null && <Link to={`/entity/region/${detail.region_id}`}><small>{regionName}</small></Link>}<time dateTime={detail.killmail_time}><Clock size={14} />{formatTime(detail.killmail_time)}<small>({relativeTime(detail.killmail_time)})</small></time>{detail.points > 0 && <span className="kill-points"><Star size={14} />{formatNumber(detail.points)} pts</span>}</div></div>
           <div className="kill-hero-row">
             <div className="kill-hero-tiles">
               <div className="kill-tile"><span><Coins size={13} />Total value</span><strong className="total">{formatIsk(detail.total_value)}</strong></div>

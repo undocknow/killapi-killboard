@@ -200,6 +200,24 @@ export interface SearchResponse {
 export type EntityKind = 'character' | 'corporation' | 'alliance' | 'system' | 'constellation' | 'region';
 export type EntitySide = 'kills' | 'losses';
 
+export interface EntityProfile {
+  name?: string;
+  birthday?: string;
+  date_founded?: string;
+  corporation_id?: number;
+  alliance_id?: number;
+  security_status?: number;
+  constellation_id?: number;
+  region_id?: number;
+}
+
+export interface EntityStatus {
+  destroyed: number;
+  lost: number;
+  soloKills: number;
+  avgGangSize: number;
+}
+
 export interface RelatedPerson {
   shipTypeID: number | null;
   characterID: number | null;

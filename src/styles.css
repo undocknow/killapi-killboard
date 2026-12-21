@@ -364,3 +364,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .kill-victim-portrait > a, .kill-victim-portrait > a > img { display: block; width: 100%; height: 100%; }
 .kill-victim-portrait > a > img { object-fit: cover; }
 .kill-compact-identity > a { flex: none; }
+
+.entity-profile-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; color: var(--color-text-secondary); font-size: 12px; line-height: 16px; }
+.entity-profile-meta span { display: inline-flex; align-items: baseline; gap: 4px; }
+.entity-profile-meta a { color: var(--color-brand-primary); }
+.entity-profile-meta a:hover { text-decoration: underline; }
+.entity-profile-meta strong { color: var(--color-text-primary); font-weight: 500; }
+.entity-status { padding: .65rem .8rem; margin-bottom: 1rem; }
+.entity-status-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+.entity-status-item { min-width: 0; }
+.entity-meter { display: flex; height: 18px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.entity-meter span { display: block; min-width: 0; overflow: hidden; white-space: nowrap; }
+.entity-meter-danger, .entity-meter-gang { background: #5a1414; }
+.entity-meter-safe, .entity-meter-solo { background: #0d4a1d; }
+.entity-meter-labels { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 12px; line-height: 16px; }
+.entity-meter-danger-text { color: #e85d5d; }
+.entity-meter-safe-text { color: #4fc466; }
+@media (max-width: 640px) { .entity-status-grid { grid-template-columns: 1fr; } }

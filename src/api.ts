@@ -1,6 +1,8 @@
 import type {
   EntityKind,
+  EntityProfile,
   EntitySide,
+  EntityStatus,
   EsiKillListResponse,
   EsiKillmail,
   FeedStatus,
@@ -94,6 +96,40 @@ export function fetchEntityKills(kind: EntityKind, id: string, side: EntitySide,
     limit: 50,
     before,
   });
+}
+
+export async function fetchEntityProfile(kind: EntityKind, id: string, signal?: AbortSignal): Promise<EntityProfile> {
+  const path = kind === 'character'
+    ? `characters/${id}/`
+    : kind === 'corporation'
+      ? `corporations/${id}/`
+      : kind === 'alliance'
+        ? `alliances/${id}/`
+        : kind === 'system'
+          ? `universe/systems/${id}/`
+          : kind === 'constellation'
+            ? `universe/constellations/${id}/`
+            : `universe/regions/${id}/`;
+  const response = await fetch(`https://esi.evetech.net/latest/${path}?datasource=tranquility`, {
+    signal,
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error(`ESI returned ${response.status}`);
+  return response.json();
+}
+
+export async function fetchEntityStatus(kind: EntityKind, id: string): Promise<EntityStatus> {
+  const [kills, losses] = await Promise.all([
+    fetchKills({ [kind]: id, role: 'attacker', limit: 100 }),
+    fetchKills({ [kind]: id, role: 'victim', limit: 100 }),
+  ]);
+  const destroyed = kills.data.length;
+  const lost = losses.data.length;
+  const soloKills = kills.data.filter((kill) => kill.is_solo).length;
+  const avgGangSize = destroyed > 0
+    ? kills.data.reduce((sum, kill) => sum + kill.attacker_count, 0) / destroyed
+    : 0;
+  return { destroyed, lost, soloKills, avgGangSize };
 }
 
 export interface TopKOptions {
