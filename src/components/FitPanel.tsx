@@ -6,7 +6,8 @@ import { EveImages } from '../sde/images';
 import { loadSdeFiles } from '../sde';
 import { Sde, Texts } from '@eveshipfit/sde-loader';
 import { EveShipFitProvider, ImagesProvider, TextsProvider } from '@eveshipfit/react-hooks';
-import { FittingWheel, ShipStatistics } from '@eveshipfit/ui-ingame';
+import { FittingWheel, ShipStatistics, Wheel, WheelHull, WheelRackMarker, WheelSlot, slotAngle } from '@eveshipfit/ui-ingame';
+import type { WheelRack } from '@eveshipfit/ui-ingame';
 import '@eveshipfit/ui-ingame/theme.css';
 import { fetchEsi } from '../api';
 
@@ -18,7 +19,6 @@ type Runtime = {
 };
 
 let runtime: Promise<Runtime> | null = null;
-let runtimeKey = '';
 let imagesPromise: Promise<EveImages> | null = null;
 
 function loadImages(): Promise<EveImages> {
@@ -28,12 +28,11 @@ function loadImages(): Promise<EveImages> {
   return imagesPromise;
 }
 
-// The full engine is reused for the same fit. The preview uses the same images.
-function loadRuntime(typeIds: number[]): Promise<Runtime> {
-  const key = typeIds.slice().sort((a, b) => a - b).join(',');
-  if (runtimeKey === key && runtime) return runtime;
-  runtimeKey = key;
-  runtime = Promise.all([loadSdeFiles(typeIds), loadImages()]).then(async ([files, images]) => ({
+// One engine per page: the wasm Sde can only be loaded once. Reuse it for
+// every kill; the FitStore is what changes.
+function loadRuntime(): Promise<Runtime> {
+  if (runtime) return runtime;
+  runtime = Promise.all([loadSdeFiles(), loadImages()]).then(async ([files, images]) => ({
     engine: await createEngine(new Sde(files.sde), { wasm: wasmUrl }),
     images,
     texts: new Texts(files.texts),
@@ -44,9 +43,9 @@ function loadRuntime(typeIds: number[]): Promise<Runtime> {
   return promise;
 }
 
-function loadPreviewRuntime(typeIds: number[]): Promise<Runtime> {
+function loadPreviewRuntime(): Promise<Runtime> {
   // createEngine() is a page-wide singleton: use the same Sde for both stages.
-  return loadRuntime(typeIds);
+  return loadRuntime();
 }
 
 type EsiItem = Record<string, unknown>;
@@ -60,13 +59,6 @@ function itemList(value: unknown): EsiItem[] {
   return Array.isArray(value) ? value.filter((item): item is EsiItem => typeof item === 'object' && item !== null) : [];
 }
 
-function itemTypeIds(items: EsiItem[]): number[] {
-  return items.flatMap((item) => [
-    typeof item.item_type_id === 'number' ? item.item_type_id : 0,
-    ...itemTypeIds(itemList(item.items)),
-  ]);
-}
-
 function withoutUnknownItems(esi: Record<string, unknown>, missing: Set<number>): Record<string, unknown> {
   const victim = victimOf(esi);
   if (!missing.size || !Array.isArray(victim.items)) return esi;
@@ -76,16 +68,48 @@ function withoutUnknownItems(esi: Record<string, unknown>, missing: Set<number>)
   return { ...esi, victim: { ...victim, items: keep(itemList(victim.items)) } };
 }
 
-/** The hull render needs no SDE; show it at the wheel's size while the engine loads. */
+/** Racks a killmail item flag can sit in, and their first and last flag. */
+const RACK_FLAGS: Array<{ rack: WheelRack; first: number; size: number }> = [
+  { rack: 'low', first: 11, size: 8 },
+  { rack: 'high', first: 19, size: 8 },
+  { rack: 'medium', first: 27, size: 8 },
+  { rack: 'rig', first: 92, size: 3 },
+  { rack: 'subsystem', first: 125, size: 4 },
+];
+
+/** The fitting wheel itself needs no SDE; stats are added when the engine is ready. */
 function FitPreview({ esi }: { esi: Record<string, unknown> }) {
+  const [images, setImages] = useState<EveImages | null>(null);
   const victim = victimOf(esi);
   const shipId = typeof victim.ship_type_id === 'number' ? victim.ship_type_id : 0;
+  useEffect(() => {
+    let cancelled = false;
+    loadImages().then((loaded) => { if (!cancelled) setImages(loaded); }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+  if (!images) return <div className="kill-fit-panel kill-fit-status">Loading fitting…</div>;
+
+  const slots: Array<{ rack: WheelRack; index: number; typeId: number }> = [];
+  for (const item of itemList(victim.items)) {
+    const typeId = item.item_type_id;
+    const flag = item.flag;
+    if (typeof typeId !== 'number' || typeof flag !== 'number') continue;
+    const rack = RACK_FLAGS.find((entry) => flag >= entry.first && flag < entry.first + entry.size);
+    if (rack) slots.push({ rack: rack.rack, index: flag - rack.first, typeId });
+  }
   return (
     <div className="kill-fit-panel">
       <div className="kill-fit-preview">
-        <div className="kill-fit-preview-wheel">
-          {shipId > 0 && <img src={`https://images.evetech.net/types/${shipId}/render?size=512`} alt="" />}
-        </div>
+        <ImagesProvider images={images}>
+          <Wheel label="Fitting" hideScales>
+            {shipId > 0 && <WheelHull typeId={shipId} />}
+            {(['high', 'medium', 'low'] as const).map((rack) => <WheelRackMarker key={rack} rack={rack} />)}
+            {slots.map((slot) => (
+              <WheelSlot key={`${slot.rack}-${slot.index}`} rack={slot.rack} angle={slotAngle(slot.rack, slot.index)}
+                typeId={slot.typeId} state="online" actions={false} label={`Module ${slot.typeId}`} />
+            ))}
+          </Wheel>
+        </ImagesProvider>
         <div className="kill-fit-stats-loading">Loading statistics…</div>
       </div>
     </div>
@@ -107,19 +131,14 @@ export default function FitPanel({ killId }: { killId: string }) {
         const esi = response as Record<string, unknown>;
         if (cancelled) return;
         setEsi(esi);
-        const victim = victimOf(esi);
-        const typeIds = [
-          typeof victim.ship_type_id === 'number' ? victim.ship_type_id : 0,
-          ...itemTypeIds(itemList(victim.items)),
-        ].filter((id) => id > 0);
         let fullShown = false;
-        loadPreviewRuntime(typeIds).then((rt) => {
+        loadPreviewRuntime().then((rt) => {
           if (!cancelled && !fullShown) {
             const fit = rt.engine.createFit(rt.engine.loadText(JSON.stringify(withoutUnknownItems(esi, rt.missing))));
             setState({ runtime: rt, fit, full: false });
           }
         }).catch(() => { /* The full engine may still succeed. */ });
-        loadRuntime(typeIds).then((rt) => {
+        loadRuntime().then((rt) => {
           setTimeout(() => {
             if (!cancelled) {
               fullShown = true;

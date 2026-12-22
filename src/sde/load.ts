@@ -290,7 +290,9 @@ export async function fetchPreviewSde(release: Release, typeIds: number[]): Prom
 }
 
 export async function fetchBaseSde(release: Release, onTable?: (name: string) => void): Promise<SdeData> {
-  return fetchSde(release, onTable, new Set());
+  // load_sde() can only run once per page, so the engine needs every type's
+  // dogma up front; the full typeDogma table is only ~1.3 MB compressed.
+  return fetchSde(release, onTable);
 }
 
 function recordUrl(release: Release, table: string, id: number): string {
