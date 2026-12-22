@@ -1,4 +1,4 @@
-import type { SdeData, Modifier, DogmaEffect, DbuffCollection, TypeFighterAbility, TypeBonus } from './model';
+import type { SdeData, Modifier, DogmaEffect, DbuffCollection, TypeFighterAbility, TypeBonus, SdeType } from './model';
 
 export const SDE_BASE = 'https://sde.evetech.net/tranquility/latest/';
 export const SDE_MAJOR_VERSION = 14;
@@ -116,6 +116,17 @@ function dbuff(record: Json): DbuffCollection {
   return { id: n(record.dbuffCollectionID), displayName: en(record.displayName), aggregateMode, operation, display, modifiers };
 }
 
+function typeRecord(raw: Json, groups: Map<number, { categoryId: number }>): SdeType {
+  return {
+    id: n(raw.typeID), name: en(raw.name), groupId: n(raw.groupID),
+    categoryId: groups.get(n(raw.groupID))?.categoryId ?? 0, published: b(raw.published),
+    factionId: n(raw.factionID), marketGroupId: n(raw.marketGroupID), metaGroupId: n(raw.metaGroupID),
+    raceId: n(raw.raceID), variationParentTypeId: n(raw.variationParentTypeID),
+    capacity: nullable(raw.capacity), mass: nullable(raw.mass), radius: nullable(raw.radius), volume: nullable(raw.volume),
+    attributes: [], effects: [], abilities: [],
+  };
+}
+
 /** Fetch the CCP tables for the current release and merge them in memory. */
 export async function fetchRelease(): Promise<Release> {
   return await getJson(SDE_BASE) as Release;
@@ -152,15 +163,11 @@ export async function fetchSde(release: Release, onTable?: (name: string) => voi
         case 'metaGroups':
           data.metaGroups.set(n(raw.metaGroupID), { id: n(raw.metaGroupID), name: en(raw.name) });
           break;
-        case 'types':
-          data.types.set(n(raw.typeID), {
-            id: n(raw.typeID), name: en(raw.name), groupId: n(raw.groupID), categoryId: 0, published: b(raw.published),
-            factionId: n(raw.factionID), marketGroupId: n(raw.marketGroupID), metaGroupId: n(raw.metaGroupID),
-            raceId: n(raw.raceID), variationParentTypeId: n(raw.variationParentTypeID),
-            capacity: nullable(raw.capacity), mass: nullable(raw.mass), radius: nullable(raw.radius), volume: nullable(raw.volume),
-            attributes: [], effects: [], abilities: [],
-          });
+        case 'types': {
+          const item = typeRecord(raw, data.groups);
+          data.types.set(item.id, item);
           break;
+        }
         case 'dogmaAttributes':
           data.attributes.set(n(raw.attributeID), {
             id: n(raw.attributeID), name: s(raw.name), displayName: en(raw.displayName),
@@ -235,6 +242,31 @@ export async function fetchSde(release: Release, onTable?: (name: string) => voi
   return data;
 }
 
+/** A small preview SDE: only the types needed to draw a fit before the full index is ready. */
+export async function fetchPreviewSde(release: Release, typeIds: number[]): Promise<SdeData> {
+  const data: SdeData = {
+    buildNumber: release.buildNumber, majorVersion: SDE_MAJOR_VERSION, releaseDate: release.releaseDate,
+    types: new Map(), groups: new Map(), categories: new Map(), marketGroups: new Map(), metaGroups: new Map(),
+    attributes: new Map(), units: new Map(), attributeCategories: new Map(), effects: new Map(),
+    dbuffCollections: new Map(), mutaplasmids: new Map(), fighterAbilities: new Map(), typeBonuses: new Map(),
+  };
+  await Promise.all([
+    lines(release.tables.groups.jsonl.url, (raw) => {
+      data.groups.set(n(raw.groupID), { id: n(raw.groupID), name: en(raw.name), categoryId: n(raw.categoryID), published: b(raw.published) });
+    }),
+    lines(release.tables.categories.jsonl.url, (raw) => {
+      data.categories.set(n(raw.categoryID), { id: n(raw.categoryID), name: en(raw.name), published: b(raw.published) });
+    }),
+  ]);
+  await Promise.all([...new Set(typeIds)].map(async (id) => {
+    const response = await fetch(recordUrl(release, 'types', id));
+    if (!response.ok) throw new Error(`SDE types/${id}: HTTP ${response.status}`);
+    const raw = await response.json() as Json;
+    data.types.set(id, typeRecord(raw, data.groups));
+  }));
+  return data;
+}
+
 export async function fetchBaseSde(release: Release, onTable?: (name: string) => void): Promise<SdeData> {
   return fetchSde(release, onTable, new Set());
 }
@@ -245,12 +277,13 @@ function recordUrl(release: Release, table: string, id: number): string {
 }
 
 /** Fetch only the type dogma needed for this fit; the index contains the other types. */
-export async function fetchTypeDogma(data: SdeData, release: Release, ids: Set<number>): Promise<void> {
+export async function fetchTypeDogma(data: SdeData, release: Release, ids: Set<number>): Promise<Set<number>> {
+  const missing = new Set<number>();
   await Promise.all([...ids].map(async (id) => {
     const item = data.types.get(id);
-    if (!item) return;
+    if (!item) { missing.add(id); return; }
     const response = await fetch(recordUrl(release, 'typeDogma', id));
-    if (response.status === 404) { item.attributes = []; item.effects = []; return; }
+    if (response.status === 404) { item.attributes = []; item.effects = []; missing.add(id); return; }
     if (!response.ok) throw new Error(`SDE typeDogma/${id}: HTTP ${response.status}`);
     const raw = await response.json() as Json;
     item.attributes = arr(raw.dogmaAttributes).map((a) => ({ attributeId: n(a.attributeID), value: n(a.value) }));
@@ -268,6 +301,7 @@ export async function fetchTypeDogma(data: SdeData, release: Release, ids: Set<n
       }
     } catch { /* Fighter has no ability slot in this release. */ }
   }));
+  return missing;
 }
 
 function bonusList(value: unknown): TypeBonus[] {

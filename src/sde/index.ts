@@ -1,10 +1,10 @@
-import { fetchBaseSde, fetchRelease, fetchTypeDogma, type Release } from './load';
+import { fetchBaseSde, fetchPreviewSde, fetchRelease, fetchTypeDogma, type Release } from './load';
 import { applyPatch } from './patch';
 import { patchSources } from './sources';
 import { createSdeFile, createTextsFile } from './write';
 import type { SdeData } from './model';
 
-export interface SdeFiles { build: number; sde: Uint8Array; texts: Uint8Array }
+export interface SdeFiles { build: number; sde: Uint8Array; texts: Uint8Array; missing: Set<number> }
 
 const DB = 'killboard-sde';
 const STORE = 'files';
@@ -64,7 +64,14 @@ export async function loadSdeFiles(typeIds: number[]): Promise<SdeFiles> {
     if (!item) continue;
     for (const other of data.types.values()) if (other.groupId === item.groupId) ids.add(other.id);
   }
-  await fetchTypeDogma(data, release, ids);
+  const missing = await fetchTypeDogma(data, release, ids);
   applyPatch(data, patchSources, true);
-  return { build: release.buildNumber, sde: createSdeFile(data), texts: createTextsFile(data) };
+  return { build: release.buildNumber, sde: createSdeFile(data), texts: createTextsFile(data), missing };
+}
+
+/** Fetch only the fit types for a preview wheel, before the full SDE is ready. */
+export async function loadPreviewSdeFiles(typeIds: number[]): Promise<SdeFiles> {
+  const release = await fetchRelease();
+  const data = await fetchPreviewSde(release, typeIds);
+  return { build: release.buildNumber, sde: createSdeFile(data), texts: createTextsFile(data), missing: new Set<number>() };
 }

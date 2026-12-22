@@ -14,35 +14,52 @@ type Runtime = {
   engine: Awaited<ReturnType<typeof createEngine>>;
   images: EveImages;
   texts: Texts;
+  missing: Set<number>;
 };
 
 let runtime: Promise<Runtime> | null = null;
 let runtimeKey = '';
+let imagesPromise: Promise<EveImages> | null = null;
 
-// One engine per page. The SDE comes straight from sde.evetech.net (patched in
-// the browser and cached per build); type icons come from images.evetech.net.
-function loadRuntime(typeIds: number[]): Promise<Runtime> {
-  const key = typeIds.slice().sort((a, b) => a - b).join(',');
-  if (runtimeKey === key) return runtime ?? (runtime = loadEngine(typeIds));
-  runtimeKey = key;
-  return runtime = loadEngine(typeIds);
+function loadImages(): Promise<EveImages> {
+  imagesPromise ??= fetch(imagesUrl)
+    .then(async (response) => new Uint8Array(await response.arrayBuffer()))
+    .then((imageIndex) => new EveImages(imageIndex, { baseUrl: '/esf-images/' }));
+  return imagesPromise;
 }
 
-function loadEngine(typeIds: number[]): Promise<Runtime> {
-  runtime ??= Promise.all([
-    loadSdeFiles(typeIds),
-    fetch(imagesUrl).then(async (response) => new Uint8Array(await response.arrayBuffer())),
-  ]).then(async ([files, imageIndex]) => ({
+// The full engine is reused for the same fit. The preview uses the same images.
+function loadRuntime(typeIds: number[]): Promise<Runtime> {
+  const key = typeIds.slice().sort((a, b) => a - b).join(',');
+  if (runtimeKey === key && runtime) return runtime;
+  runtimeKey = key;
+  runtime = Promise.all([loadSdeFiles(typeIds), loadImages()]).then(async ([files, images]) => ({
     engine: await createEngine(new Sde(files.sde), { wasm: wasmUrl }),
-    images: new EveImages(imageIndex, { baseUrl: '/esf-images/' }),
+    images,
     texts: new Texts(files.texts),
+    missing: files.missing,
   }));
-  runtime.catch(() => { runtime = null; });
-  return runtime;
+  const promise = runtime;
+  promise.catch(() => { runtime = null; });
+  return promise;
+}
+
+function loadPreviewRuntime(typeIds: number[]): Promise<Runtime> {
+  // createEngine() is a page-wide singleton: use the same Sde for both stages.
+  return loadRuntime(typeIds);
+}
+
+function withoutUnknownItems(esi: Record<string, unknown>, missing: Set<number>): Record<string, unknown> {
+  if (!missing.size || !Array.isArray(esi.items)) return esi;
+  return { ...esi, items: esi.items.filter((item) => {
+    if (typeof item !== 'object' || item === null) return true;
+    const typeId = (item as Record<string, unknown>).item_type_id;
+    return typeof typeId !== 'number' || !missing.has(typeId);
+  }) };
 }
 
 export default function FitPanel({ killId }: { killId: string }) {
-  const [state, setState] = useState<{ runtime: Runtime; fit: ReturnType<Runtime['engine']['createFit']> } | null>(null);
+  const [state, setState] = useState<{ runtime: Runtime; fit: ReturnType<Runtime['engine']['createFit']>; full: boolean } | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -58,8 +75,22 @@ export default function FitPanel({ killId }: { killId: string }) {
           const typeId = (item as Record<string, unknown>).item_type_id;
           return typeof typeId === 'number' ? typeId : 0;
         })].filter((id) => id > 0);
-        const rt = await loadRuntime(typeIds);
-        if (!cancelled) setState({ runtime: rt, fit: rt.engine.createFit(rt.engine.loadText(JSON.stringify(esi))) });
+        let fullShown = false;
+        loadPreviewRuntime(typeIds).then((rt) => {
+          if (!cancelled && !fullShown) {
+            const fit = rt.engine.createFit(rt.engine.loadText(JSON.stringify(withoutUnknownItems(esi, rt.missing))));
+            setState({ runtime: rt, fit, full: false });
+          }
+        }).catch(() => { /* The full engine may still succeed. */ });
+        loadRuntime(typeIds).then((rt) => {
+          setTimeout(() => {
+            if (!cancelled) {
+              fullShown = true;
+              const fit = rt.engine.createFit(rt.engine.loadText(JSON.stringify(withoutUnknownItems(esi, rt.missing))));
+              setState({ runtime: rt, fit, full: true });
+            }
+          }, 0);
+        }).catch((reason: unknown) => { if (!cancelled) setError(reason instanceof Error ? reason.message : 'Fit unavailable'); });
       })
       .catch((reason: unknown) => { if (!cancelled) setError(reason instanceof Error ? reason.message : 'Fit unavailable'); });
     return () => { cancelled = true; };
@@ -73,8 +104,8 @@ export default function FitPanel({ killId }: { killId: string }) {
       <ImagesProvider images={rt.images}>
         <TextsProvider texts={rt.texts}>
           <EveShipFitProvider key={killId} engine={rt.engine} fit={fit}>
-            <FittingWheel readOnly />
-            <ShipStatistics />
+            <FittingWheel readOnly hideStats={!state.full} />
+            {state.full ? <ShipStatistics /> : <div className="kill-fit-stats-loading">Loading statistics…</div>}
           </EveShipFitProvider>
         </TextsProvider>
       </ImagesProvider>
