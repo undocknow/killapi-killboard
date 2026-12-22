@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import wasmUrl from '@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm?url';
 import imagesUrl from '@eveshipfit/images/dist/images.dat?url';
 import { createEngine } from '@eveshipfit/fitting';
@@ -6,8 +6,8 @@ import { EveImages } from '../sde/images';
 import { loadSdeFiles } from '../sde';
 import { Sde, Texts } from '@eveshipfit/sde-loader';
 import { EveShipFitProvider, ImagesProvider, TextsProvider } from '@eveshipfit/react-hooks';
-import { ShipStatistics, Wheel, WheelHull, WheelRackMarker, WheelSlot, slotAngle } from '@eveshipfit/ui-ingame';
-import type { SlotState, WheelRack } from '@eveshipfit/ui-ingame';
+import { FittingWheel, ShipStatistics, Wheel, WheelHull, WheelRackMarker, WheelSlot, slotAngle } from '@eveshipfit/ui-ingame';
+import type { WheelRack } from '@eveshipfit/ui-ingame';
 import '@eveshipfit/ui-ingame/theme.css';
 import { fetchEsi } from '../api';
 
@@ -72,28 +72,8 @@ const RACK_FLAGS: Array<{ rack: WheelRack; first: number; size: number }> = [
   { rack: 'subsystem', first: 125, size: 4 },
 ];
 
-type SimItem = { slot?: { type?: string; index?: number }; state?: string };
-type SimFit = { items: SimItem[] };
-
-const slotKey = (rack: string, index: number) => `${rack}-${index}`;
-const TOGGLEABLE = new Set<string>(['high', 'medium', 'low']);
-
-/** What a click does: active -> online -> offline -> active, or online <-> offline for a module that cannot be active. */
-function nextState(current: SlotState, activatable: boolean): SlotState {
-  if (current === 'active' || current === 'overload') return 'online';
-  if (current === 'online') return 'offline';
-  return activatable ? 'active' : 'online';
-}
-
-/** The fitting wheel itself needs no SDE; stats are added when the engine is ready. */
-function FitWheel({ esi, sde, base, states, onCycle }: {
-  esi: Record<string, unknown>;
-  sde?: Sde;
-  /** The engine's own state per slot, once it is ready; tells which modules can be active. */
-  base: Record<string, string>;
-  states: Record<string, SlotState>;
-  onCycle: (key: string, next: SlotState) => void;
-}) {
+/** A minimal wheel drawn from ESI alone while the engine and SDE load. */
+function FitPreview({ esi }: { esi: Record<string, unknown> }) {
   const [images, setImages] = useState<EveImages | null>(null);
   const victim = victimOf(esi);
   const shipId = typeof victim.ship_type_id === 'number' ? victim.ship_type_id : 0;
@@ -103,7 +83,6 @@ function FitWheel({ esi, sde, base, states, onCycle }: {
     return () => { cancelled = true; };
   }, []);
   if (!images) return <div className="kill-fit-wheel-loading">Loading fitting…</div>;
-
   const slots: Array<{ rack: WheelRack; index: number; typeId: number }> = [];
   for (const item of itemList(victim.items)) {
     const typeId = item.item_type_id;
@@ -117,20 +96,10 @@ function FitWheel({ esi, sde, base, states, onCycle }: {
       <Wheel label="Fitting" hideScales>
         {shipId > 0 && <WheelHull typeId={shipId} />}
         {(['high', 'medium', 'low'] as const).map((rack) => <WheelRackMarker key={rack} rack={rack} />)}
-        {slots.map((slot) => {
-          const key = slotKey(slot.rack, slot.index);
-          const name = sde?.type(slot.typeId)?.name ?? `Module ${slot.typeId}`;
-          const state = states[key] ?? 'online';
-          const activatable = base[key] === 'active';
-          const toggle = TOGGLEABLE.has(slot.rack);
-          return (
-            <WheelSlot key={key} rack={slot.rack} angle={slotAngle(slot.rack, slot.index)}
-              typeId={slot.typeId} typeName={name} state={state} activatable={activatable} actions={false}
-              tooltip={toggle ? `${name} (${state}) - click to change` : name}
-              label={toggle ? `${name}: ${state}. Change state` : name}
-              onPress={toggle ? () => onCycle(key, nextState(state, activatable)) : undefined} />
-          );
-        })}
+        {slots.map((slot) => (
+          <WheelSlot key={`${slot.rack}-${slot.index}`} rack={slot.rack} angle={slotAngle(slot.rack, slot.index)}
+            typeId={slot.typeId} state="online" actions={false} label={`Module ${slot.typeId}`} />
+        ))}
       </Wheel>
     </ImagesProvider>
   );
@@ -138,15 +107,13 @@ function FitWheel({ esi, sde, base, states, onCycle }: {
 
 export default function FitPanel({ killId }: { killId: string }) {
   const [esi, setEsi] = useState<Record<string, unknown> | null>(null);
-  const [state, setState] = useState<{ runtime: Runtime; base: SimFit } | null>(null);
-  const [overrides, setOverrides] = useState<Record<string, SlotState>>({});
+  const [state, setState] = useState<{ runtime: Runtime; fit: ReturnType<Runtime['engine']['createFit']> } | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
     setEsi(null);
     setState(null);
-    setOverrides({});
     setError('');
     fetchEsi(killId)
       .then((response) => {
@@ -155,8 +122,8 @@ export default function FitPanel({ killId }: { killId: string }) {
         setEsi(document);
         loadRuntime().then((rt) => {
           if (!cancelled) {
-            const base = rt.engine.loadText(JSON.stringify(withoutUnknownItems(document, rt.missing))) as unknown as SimFit;
-            setState({ runtime: rt, base });
+            const fit = rt.engine.createFit(rt.engine.loadText(JSON.stringify(withoutUnknownItems(document, rt.missing))));
+            setState({ runtime: rt, fit });
           }
         }).catch((reason: unknown) => { if (!cancelled) setError(reason instanceof Error ? reason.message : 'Fit unavailable'); });
       })
@@ -164,44 +131,24 @@ export default function FitPanel({ killId }: { killId: string }) {
     return () => { cancelled = true; };
   }, [killId]);
 
-  // The engine's state per wheel slot, and the same with the clicked changes.
-  const base = useMemo(() => {
-    const result: Record<string, string> = {};
-    for (const item of state?.base.items ?? []) {
-      if (item.slot?.type && typeof item.slot.index === 'number' && item.state) result[slotKey(item.slot.type, item.slot.index)] = item.state;
-    }
-    return result;
-  }, [state]);
-  const states = useMemo(() => ({ ...base, ...overrides }) as Record<string, SlotState>, [base, overrides]);
-  const fit = useMemo(() => {
-    if (!state) return null;
-    const items = state.base.items.map((item) => {
-      const key = item.slot?.type && typeof item.slot.index === 'number' ? slotKey(item.slot.type, item.slot.index) : '';
-      return key && overrides[key] ? { ...item, state: overrides[key] } : item;
-    });
-    return state.runtime.engine.createFit({ ...state.base, items } as never);
-  }, [state, overrides]);
-
-  const wheel = esi
-    ? <FitWheel esi={esi} sde={state?.runtime.engine.sde} base={base} states={states}
-        onCycle={(key, next) => setOverrides((current) => ({ ...current, [key]: next }))} />
-    : <div className="kill-fit-wheel-loading">Loading fitting…</div>;
+  if (state && esi) {
+    return (
+      <div className="kill-fit-panel">
+        <ImagesProvider images={state.runtime.images}>
+          <TextsProvider texts={state.runtime.texts}>
+            <EveShipFitProvider key={killId} engine={state.runtime.engine} fit={state.fit}>
+              <FittingWheel readOnly={false} />
+              <ShipStatistics />
+            </EveShipFitProvider>
+          </TextsProvider>
+        </ImagesProvider>
+      </div>
+    );
+  }
   return (
     <div className="kill-fit-panel">
-      {wheel}
-      {error
-        ? <div className="kill-fit-stats-loading">{error}</div>
-        : state && fit
-          ? (
-            <ImagesProvider images={state.runtime.images}>
-              <TextsProvider texts={state.runtime.texts}>
-                <EveShipFitProvider key={`${killId}:${JSON.stringify(overrides)}`} engine={state.runtime.engine} fit={fit}>
-                  <ShipStatistics />
-                </EveShipFitProvider>
-              </TextsProvider>
-            </ImagesProvider>
-          )
-          : <div className="kill-fit-stats-loading">Loading statistics…</div>}
+      {esi ? <FitPreview esi={esi} /> : <div className="kill-fit-wheel-loading">Loading fitting…</div>}
+      <div className="kill-fit-stats-loading">{error || 'Loading statistics…'}</div>
     </div>
   );
 }
