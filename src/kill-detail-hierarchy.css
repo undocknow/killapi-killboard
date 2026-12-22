@@ -848,6 +848,10 @@
   background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
 }
 
+.kill-detail .kill-fit-panel > section[aria-label="Fitting"] {
+  margin-right: 64px;
+}
+
 .kill-detail .kill-fit-panel > :last-child {
   flex: 1 1 260px;
   min-width: 0;
@@ -878,5 +882,8 @@
     align-items: center;
     padding: 8px;
     --esf-wheel-size: min(480px, calc(100vw - 120px));
+  }
+  .kill-detail .kill-fit-panel > section[aria-label="Fitting"] {
+    margin-right: 0;
   }
 }
