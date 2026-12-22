@@ -26,15 +26,37 @@ export interface Release {
   tables: Record<string, { jsonl: { url: string }; record?: { urlTemplate: string } }>;
 }
 
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function fetchWithRetry(url: string): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url);
+    if (response.ok || attempt >= 4 || (response.status < 500 && response.status !== 429)) return response;
+    await sleep(300 * 2 ** attempt + Math.random() * 200);
+  }
+}
+
 async function getJson(url: string): Promise<unknown> {
-  const response = await fetch(url);
+  const response = await fetchWithRetry(url);
   if (!response.ok) throw new Error(`SDE ${url}: HTTP ${response.status}`);
   return response.json() as unknown;
 }
 
+async function eachLimited<T>(items: Iterable<T>, limit: number, run: (item: T) => Promise<void>): Promise<void> {
+  const list = [...items];
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, async () => {
+    for (;;) {
+      const index = next++;
+      if (index >= list.length) return;
+      await run(list[index]);
+    }
+  }));
+}
+
 /** Stream one JSON Lines table, so types.jsonl (~100 MB) never stays a string. */
 async function lines(url: string, each: (record: Json) => void): Promise<void> {
-  const response = await fetch(url);
+  const response = await fetchWithRetry(url);
   if (!response.ok) throw new Error(`SDE ${url}: HTTP ${response.status}`);
   if (!response.body) {
     for (const line of (await response.text()).split('\n')) if (line.trim()) each(JSON.parse(line) as Json);
@@ -258,12 +280,12 @@ export async function fetchPreviewSde(release: Release, typeIds: number[]): Prom
       data.categories.set(n(raw.categoryID), { id: n(raw.categoryID), name: en(raw.name), published: b(raw.published) });
     }),
   ]);
-  await Promise.all([...new Set(typeIds)].map(async (id) => {
-    const response = await fetch(recordUrl(release, 'types', id));
+  await eachLimited([...new Set(typeIds)], 8, async (id) => {
+    const response = await fetchWithRetry(recordUrl(release, 'types', id));
     if (!response.ok) throw new Error(`SDE types/${id}: HTTP ${response.status}`);
     const raw = await response.json() as Json;
     data.types.set(id, typeRecord(raw, data.groups));
-  }));
+  });
   return data;
 }
 
@@ -279,10 +301,10 @@ function recordUrl(release: Release, table: string, id: number): string {
 /** Fetch only the type dogma needed for this fit; the index contains the other types. */
 export async function fetchTypeDogma(data: SdeData, release: Release, ids: Set<number>): Promise<Set<number>> {
   const missing = new Set<number>();
-  await Promise.all([...ids].map(async (id) => {
+  await eachLimited(ids, 8, async (id) => {
     const item = data.types.get(id);
     if (!item) { missing.add(id); return; }
-    const response = await fetch(recordUrl(release, 'typeDogma', id));
+    const response = await fetchWithRetry(recordUrl(release, 'typeDogma', id));
     if (response.status === 404) { item.attributes = []; item.effects = []; missing.add(id); return; }
     if (!response.ok) throw new Error(`SDE typeDogma/${id}: HTTP ${response.status}`);
     const raw = await response.json() as Json;
@@ -300,7 +322,7 @@ export async function fetchTypeDogma(data: SdeData, release: Release, ids: Set<n
           chargeCount: n(charges.chargeCount), rearmTimeSeconds: n(charges.rearmTimeSeconds) });
       }
     } catch { /* Fighter has no ability slot in this release. */ }
-  }));
+  });
   return missing;
 }
 

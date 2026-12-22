@@ -49,20 +49,38 @@ function loadPreviewRuntime(typeIds: number[]): Promise<Runtime> {
   return loadRuntime(typeIds);
 }
 
+type EsiItem = Record<string, unknown>;
+
+function victimOf(esi: Record<string, unknown>): Record<string, unknown> {
+  return typeof esi.victim === 'object' && esi.victim !== null ? esi.victim as Record<string, unknown> : {};
+}
+
+/** Killmail ESI keeps the lost items under `victim.items`; containers nest more under `items`. */
+function itemList(value: unknown): EsiItem[] {
+  return Array.isArray(value) ? value.filter((item): item is EsiItem => typeof item === 'object' && item !== null) : [];
+}
+
+function itemTypeIds(items: EsiItem[]): number[] {
+  return items.flatMap((item) => [
+    typeof item.item_type_id === 'number' ? item.item_type_id : 0,
+    ...itemTypeIds(itemList(item.items)),
+  ]);
+}
+
 function withoutUnknownItems(esi: Record<string, unknown>, missing: Set<number>): Record<string, unknown> {
-  if (!missing.size || !Array.isArray(esi.items)) return esi;
-  return { ...esi, items: esi.items.filter((item) => {
-    if (typeof item !== 'object' || item === null) return true;
-    const typeId = (item as Record<string, unknown>).item_type_id;
-    return typeof typeId !== 'number' || !missing.has(typeId);
-  }) };
+  const victim = victimOf(esi);
+  if (!missing.size || !Array.isArray(victim.items)) return esi;
+  const keep = (items: EsiItem[]): EsiItem[] => items
+    .filter((item) => typeof item.item_type_id !== 'number' || !missing.has(item.item_type_id))
+    .map((item) => Array.isArray(item.items) ? { ...item, items: keep(itemList(item.items)) } : item);
+  return { ...esi, victim: { ...victim, items: keep(itemList(victim.items)) } };
 }
 
 /** The wheel, hull and module icons need no SDE; show them while the engine loads. */
 function FitPreview({ esi }: { esi: Record<string, unknown> }) {
-  const victim = typeof esi.victim === 'object' && esi.victim !== null ? esi.victim as Record<string, unknown> : {};
+  const victim = victimOf(esi);
   const shipId = typeof victim.ship_type_id === 'number' ? victim.ship_type_id : 0;
-  const items = Array.isArray(esi.items) ? esi.items : [];
+  const items = itemList(victim.items);
   return (
     <div className="kill-fit-panel">
       <div className="kill-fit-preview">
@@ -71,8 +89,7 @@ function FitPreview({ esi }: { esi: Record<string, unknown> }) {
         </div>
         <div className="kill-fit-preview-items">
           {items.map((item, index) => {
-            if (typeof item !== 'object' || item === null) return null;
-            const typeId = (item as Record<string, unknown>).item_type_id;
+            const typeId = item.item_type_id;
             return typeof typeId === 'number'
               ? <img key={`${typeId}-${index}`} src={`https://images.evetech.net/types/${typeId}/icon?size=64`} alt="" />
               : null;
@@ -98,13 +115,11 @@ export default function FitPanel({ killId }: { killId: string }) {
         const esi = response as Record<string, unknown>;
         if (cancelled) return;
         setEsi(esi);
-        const victim = typeof esi.victim === 'object' && esi.victim !== null ? esi.victim as Record<string, unknown> : {};
-        const items = Array.isArray(esi.items) ? esi.items : [];
-        const typeIds = [typeof victim.ship_type_id === 'number' ? victim.ship_type_id : 0, ...items.map((item) => {
-          if (typeof item !== 'object' || item === null) return 0;
-          const typeId = (item as Record<string, unknown>).item_type_id;
-          return typeof typeId === 'number' ? typeId : 0;
-        })].filter((id) => id > 0);
+        const victim = victimOf(esi);
+        const typeIds = [
+          typeof victim.ship_type_id === 'number' ? victim.ship_type_id : 0,
+          ...itemTypeIds(itemList(victim.items)),
+        ].filter((id) => id > 0);
         let fullShown = false;
         loadPreviewRuntime(typeIds).then((rt) => {
           if (!cancelled && !fullShown) {
