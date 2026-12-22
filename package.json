@@ -13,6 +13,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@eveshipfit/dogma-engine": "^16.0.0",
+    "@eveshipfit/fitting": "^2.13.0",
+    "@eveshipfit/images": "^3.3857798.0",
+    "@eveshipfit/react-hooks": "^3.3.0",
+    "@eveshipfit/sde": "^14.3857798.0",
+    "@eveshipfit/sde-loader": "^4.1.0",
+    "@eveshipfit/ui-ingame": "^2.3.6",
     "lucide-react": "^1.92.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -24,6 +31,7 @@
     "@vitejs/plugin-react": "^5.0.0",
     "typescript": "~5.9.3",
     "vite": "^7.1.0",
+    "vite-plugin-static-copy": "^4.1.1",
     "wrangler": "^4.0.0"
   }
 }

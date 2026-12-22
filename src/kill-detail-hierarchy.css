@@ -806,3 +806,51 @@
 .kill-detail .kill-identity-row .kill-wheel-wrap {
   flex: 0 1 650px;
 }
+
+.kill-detail .kill-fit-panel {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  --esf-wheel-size: 480px;
+}
+
+.kill-detail .kill-fit-status {
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 1279px) {
+  .kill-detail .kill-fit-panel {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+/* Fit wheel + statistics, restyled with the killboard's own tokens. */
+.kill-detail .kill-fit-panel {
+  --esf-font: inherit;
+  --esf-font-size: 12px;
+  --esf-bg: transparent;
+  --esf-surface: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  --esf-surface-raised: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  --esf-hover: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  --esf-border: var(--color-border-light);
+  --esf-text: var(--color-text-primary);
+  --esf-text-muted: var(--color-text-secondary);
+  --esf-stats-header: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  --esf-bonus-header: var(--color-brand-primary);
+  --esf-good: var(--color-brand-secondary);
+  padding: 8px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
+}
+
+.kill-detail .kill-fit-panel > :last-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}

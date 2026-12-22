@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { ArrowLeft, Bot, Building2, Check, ChevronDown, Clock, Coins, Copy, ExternalLink, Flame, MapPin, Package, Star, Swords, UserRound, Users, Wrench, Zap } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { fetchEft, fetchEsi, fetchFitting, fetchKill } from '../api';
@@ -10,12 +10,11 @@ import { isStructureGroupName, resolveStructureVictim, type VictimPrimaryKind } 
 
 type Tab = 'overview' | 'fitting' | 'raw' | 'eft';
 type CopyTarget = 'hash' | 'eft';
+const FitPanel = lazy(() => import('../components/FitPanel'));
 type ItemSort = 'slot' | 'name' | 'dropped' | 'destroyed' | 'value';
-type WheelGroup = 'top' | 'right' | 'bottom' | 'left' | 'sub';
 
 interface FittingEntry { type_id: number; name: string | null; quantity: number; }
 interface FittingGroup { slot: string; items: FittingEntry[]; }
-interface WheelSlot { group: WheelGroup; position: CSSProperties; item?: KillItem; ammo?: KillItem; }
 
 interface VictimView {
   primary: string;
@@ -42,14 +41,6 @@ const tabs: Array<{ id: Tab; label: string }> = [
   { id: 'fitting', label: 'Fitting' },
   { id: 'raw', label: 'Raw ESI JSON' },
   { id: 'eft', label: 'EFT' },
-];
-
-const wheelGroups: Array<{ group: WheelGroup; flag: number; count: number }> = [
-  { group: 'top', flag: 27, count: 8 },
-  { group: 'right', flag: 19, count: 8 },
-  { group: 'bottom', flag: 11, count: 8 },
-  { group: 'left', flag: 92, count: 3 },
-  { group: 'sub', flag: 125, count: 4 },
 ];
 
 function errorMessage(reason: unknown, fallback: string): string {
@@ -107,18 +98,6 @@ function damagePercent(damage: number, total: number): string {
 function destroyedPercent(detail: KillDetail): number {
   const total = detail.destroyed_value + detail.dropped_value;
   return total > 0 ? (detail.destroyed_value / total) * 100 : 0;
-}
-
-function wheelPosition(group: WheelGroup, index: number): CSSProperties {
-  let angle = index * 10.5;
-  if (group === 'top') angle -= 125;
-  else if (group === 'right') angle -= 37;
-  else if (group === 'bottom') angle += 54;
-  else if (group === 'left') angle += 196;
-  else angle += 140;
-  const radians = angle * Math.PI / 180;
-  const round = (value: number) => Math.round(value * 1000) / 1000;
-  return { left: `${round(50 + 42 * Math.cos(radians))}%`, top: `${round(50 + 42 * Math.sin(radians))}%` };
 }
 
 function locationName(location: unknown, names: NameMap): string | null {
@@ -239,40 +218,6 @@ function ToolLinks({ detail, systemName }: { detail: KillDetail; systemName: str
 function OpenInMenu({ detail, systemName }: { detail: KillDetail; systemName: string }) {
   const tools = killToolGroups(detail, systemName);
   return <details className="kill-dropdown kill-tools-menu"><summary><ExternalLink size={14} />Open in <small>{tools.length}</small><ChevronDown size={12} /></summary><div className="kill-tools-popover"><ToolLinks detail={detail} systemName={systemName} /></div></details>;
-}
-
-function KillWheel({ detail, names, onOpenFit }: { detail: KillDetail; names: NameMap; onOpenFit: () => void }) {
-  const [hovered, setHovered] = useState<KillItem | null>(null);
-  const slots = useMemo<WheelSlot[]>(() => {
-    const result: WheelSlot[] = wheelGroups.flatMap(({ group, count }) => Array.from({ length: count }, (_, index) => ({ group, position: wheelPosition(group, index) })));
-    const byFlag = new Map<number, number>();
-    let slotIndex = 0;
-    for (const { count, flag } of wheelGroups) for (let index = 0; index < count; index += 1) byFlag.set(flag + index, slotIndex++);
-    for (const item of detail.items) {
-      if (item.parent_index !== null || item.flag_id === null) continue;
-      const index = byFlag.get(item.flag_id);
-      if (index === undefined) continue;
-      if (item.category_id === 8) result[index].ammo = item;
-      else result[index].item = item;
-    }
-    return result;
-  }, [detail.items]);
-  const hasSubsystems = slots.some((slot) => slot.group === 'sub' && slot.item);
-  const shipName = typeLabel(detail.victim.ship_name, detail.victim.ship_type_id, 'Ship type', names);
-  const background = shipRender(detail.victim.ship_type_id, 512);
-  return (
-    <div className="kill-wheel-wrap">
-      <button type="button" className="kill-load-fit" title="Open this fit in the editor" onClick={onOpenFit}><Wrench size={13} />Load in Editor</button>
-      <div className="kill-wheel" data-kill-wheel>
-        <div className="kill-wheel-background">{background && <img src={background} alt={shipName} width="512" height="512" fetchPriority="high" />}</div>
-        <svg className="kill-wheel-outer" viewBox="24 24 464 464" aria-hidden="true"><circle cx="256" cy="256" r="224" fill="none" stroke="black" strokeWidth="16" /></svg>
-        <svg className="kill-wheel-inner" viewBox="24 24 464 464" aria-hidden="true"><circle cx="256" cy="256" r="195" fill="none" stroke="black" strokeWidth="46" strokeOpacity="0.6" /></svg>
-        <div className="kill-wheel-tooltip" hidden={!hovered}><div><strong>{hovered ? typeLabel(hovered.type_name, hovered.type_id, 'Type', names) : ''}</strong><span>{hovered ? `${formatNumber(hovered.quantity_dropped)} dropped / ${formatNumber(hovered.quantity_destroyed)} destroyed` : ''}</span></div></div>
-        {(['top', 'right', 'bottom', 'left'] as WheelGroup[]).map((group) => <i className={`kill-wheel-dot ${group}`} style={wheelPosition(group, -1)} key={group} />)}
-        {slots.map((slot, index) => (slot.group !== 'sub' || hasSubsystems) && <div className={`kill-wheel-slot ${slot.group}`} style={slot.position} key={`${slot.group}-${index}`}>{slot.item && <div className="kill-wheel-module" tabIndex={0} data-name={typeLabel(slot.item.type_name, slot.item.type_id, 'Type', names)} data-dropped={slot.item.quantity_dropped} data-destroyed={slot.item.quantity_destroyed} onMouseEnter={() => setHovered(slot.item || null)} onMouseLeave={() => setHovered(null)} onFocus={() => setHovered(slot.item || null)} onBlur={() => setHovered(null)}>{shipImage(slot.item.type_id, 64) && <img src={shipImage(slot.item.type_id, 64)} alt={typeLabel(slot.item.type_name, slot.item.type_id, 'Type', names)} width="42" height="42" loading="lazy" />}{slot.ammo && shipImage(slot.ammo.type_id, 64) && <img className="kill-wheel-ammo" src={shipImage(slot.ammo.type_id, 64)} alt={typeLabel(slot.ammo.type_name, slot.ammo.type_id, 'Type', names)} width="20" height="20" loading="lazy" />}</div>}</div>)}
-      </div>
-    </div>
-  );
 }
 
 function KillInfoStats({ detail, names, interactive = true }: { detail: KillDetail; names: NameMap; interactive?: boolean }) {
@@ -558,7 +503,7 @@ export function KillmailPage() {
       </section>
       <nav className="kill-mobile-tabs" aria-label="Killmail views"><button type="button" className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}><Swords size={14} />Kill</button><button type="button" className={tab !== 'overview' ? 'active' : ''} onClick={() => setTab('raw')}><ExternalLink size={14} />Tools</button><Link to={`/battle/${detail.killmail_id}?killmail=${detail.killmail_id}`}><Swords size={14} />Battle</Link></nav>
       <div className="tabs kill-data-tabs" role="tablist" aria-label="Killmail data">{tabs.map((item) => <button key={item.id} className={`tab${tab === item.id ? ' is-active' : ''}`} id={`killmail-tab-${item.id}`} type="button" role="tab" aria-selected={tab === item.id} aria-controls={`killmail-panel-${item.id}`} tabIndex={tab === item.id ? 0 : -1} onClick={() => setTab(item.id)} onKeyDown={onTabKeyDown}>{item.label}</button>)}</div>
-      {tab === 'overview' && <><div className="kill-identity-row"><KillWheel detail={detail} names={names} onOpenFit={() => setTab('fitting')} /><VictimCard detail={detail} names={names} /></div><div className="kill-columns" data-kill-main><div className="kill-left"><div className="kill-mobile-victim"><VictimCompact detail={detail} names={names} /></div><KillItemsTable detail={detail} names={names} /></div><div className="kill-right">{detail.is_solo && finalBlow?.ship_type_id && <div className="kill-matchup" data-kill-matchup><header><span>{typeLabel(finalBlow.ship_name, finalBlow.ship_type_id, 'Ship type', names)} vs {shipName}</span><small>Solo</small></header><div className="kill-matchup-hulls"><Link to={`/kills?ship_type_id=${finalBlow.ship_type_id}`}><img src={shipImage(finalBlow.ship_type_id, 32)} alt="" width="32" height="32" />{typeLabel(finalBlow.ship_name, finalBlow.ship_type_id, 'Ship type', names)}</Link><span>vs</span><Link to={`/kills?ship_type_id=${victim.ship_type_id}`}><img src={shipImage(victim.ship_type_id, 32)} alt="" width="32" height="32" />{shipName}</Link></div><div className="kill-matchup-rate"><span>{formatNumber(finalBlow.damage_done)} damage</span><small>{damagePercent(finalBlow.damage_done, detail.total_damage)}%</small></div></div>}<AttackerPanel detail={detail} names={names} /><section className="kill-comments"><div className="kill-comments-title">Comments</div><p className="muted">No comments recorded.</p></section></div></div></>}
+      {tab === 'overview' && <><div className="kill-identity-row"><Suspense fallback={<div className="kill-fit-panel kill-fit-status">Loading fit…</div>}><FitPanel killId={String(detail.killmail_id)} /></Suspense><VictimCard detail={detail} names={names} /></div><div className="kill-columns" data-kill-main><div className="kill-left"><div className="kill-mobile-victim"><VictimCompact detail={detail} names={names} /></div><KillItemsTable detail={detail} names={names} /></div><div className="kill-right">{detail.is_solo && finalBlow?.ship_type_id && <div className="kill-matchup" data-kill-matchup><header><span>{typeLabel(finalBlow.ship_name, finalBlow.ship_type_id, 'Ship type', names)} vs {shipName}</span><small>Solo</small></header><div className="kill-matchup-hulls"><Link to={`/kills?ship_type_id=${finalBlow.ship_type_id}`}><img src={shipImage(finalBlow.ship_type_id, 32)} alt="" width="32" height="32" />{typeLabel(finalBlow.ship_name, finalBlow.ship_type_id, 'Ship type', names)}</Link><span>vs</span><Link to={`/kills?ship_type_id=${victim.ship_type_id}`}><img src={shipImage(victim.ship_type_id, 32)} alt="" width="32" height="32" />{shipName}</Link></div><div className="kill-matchup-rate"><span>{formatNumber(finalBlow.damage_done)} damage</span><small>{damagePercent(finalBlow.damage_done, detail.total_damage)}%</small></div></div>}<AttackerPanel detail={detail} names={names} /><section className="kill-comments"><div className="kill-comments-title">Comments</div><p className="muted">No comments recorded.</p></section></div></div></>}
       <div className="kill-mobile-tools"><Link className="kill-hero-button" to={`/battle/${detail.killmail_id}?killmail=${detail.killmail_id}`}>Battle Report</Link><SiblingsMenu siblings={detail.siblings} names={names} /><ToolLinks detail={detail} systemName={systemName} /></div>
       <section className="tab-panel" id={`killmail-panel-${tab}`} role="tabpanel" aria-labelledby={`killmail-tab-${tab}`} tabIndex={0}>
         {tab === 'fitting' && <section className="panel" aria-labelledby="fitting-heading"><div className="section-heading"><h2 id="fitting-heading">Fitting</h2></div>{fittingError ? <ErrorState message={fittingError} /> : groups.length ? <div className="fitting-groups">{groups.map((group) => <section className="fitting-group" key={group.slot} aria-labelledby={`fitting-slot-${group.slot}`}><h3 id={`fitting-slot-${group.slot}`}>{slotLabel(group.slot)}</h3>{group.items.length ? <ul>{group.items.map((item) => <li key={`${group.slot}-${item.type_id}`}>{shipImage(item.type_id, 32) && <img src={shipImage(item.type_id, 32)} alt="" loading="lazy" />}<span>{names[item.type_id] || item.name || `Type ${item.type_id}`}</span><span className="fitting-quantity">×{formatNumber(item.quantity)}</span></li>)}</ul> : <p className="muted">No items in this slot.</p>}</section>)}</div> : <EmptyState title="No fitting recorded" body="The fitting response has no slot groups." />}</section>}
