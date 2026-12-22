@@ -796,3 +796,13 @@
 .kill-hero-tiles .kill-tile span { justify-content: flex-end; }
 
 .kill-detail .kill-hero-tiles-secondary { display: flex; flex: 1 1 100%; width: 100%; justify-content: flex-end; margin-top: 2px; }
+
+.kill-detail .kill-identity-row {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.kill-detail .kill-identity-row .kill-wheel-wrap {
+  flex: 0 1 650px;
+}
