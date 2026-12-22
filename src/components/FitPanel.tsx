@@ -76,25 +76,17 @@ function withoutUnknownItems(esi: Record<string, unknown>, missing: Set<number>)
   return { ...esi, victim: { ...victim, items: keep(itemList(victim.items)) } };
 }
 
-/** The wheel, hull and module icons need no SDE; show them while the engine loads. */
+/** The hull render needs no SDE; show it at the wheel's size while the engine loads. */
 function FitPreview({ esi }: { esi: Record<string, unknown> }) {
   const victim = victimOf(esi);
   const shipId = typeof victim.ship_type_id === 'number' ? victim.ship_type_id : 0;
-  const items = itemList(victim.items);
   return (
     <div className="kill-fit-panel">
       <div className="kill-fit-preview">
         <div className="kill-fit-preview-wheel">
           {shipId > 0 && <img src={`https://images.evetech.net/types/${shipId}/render?size=512`} alt="" />}
         </div>
-        <div className="kill-fit-preview-items">
-          {items.map((item, index) => {
-            const typeId = item.item_type_id;
-            return typeof typeId === 'number'
-              ? <img key={`${typeId}-${index}`} src={`https://images.evetech.net/types/${typeId}/icon?size=64`} alt="" />
-              : null;
-          })}
-        </div>
+        <div className="kill-fit-stats-loading">Loading statistics…</div>
       </div>
     </div>
   );
