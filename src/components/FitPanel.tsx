@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import wasmUrl from '@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm?url';
 import imagesUrl from '@eveshipfit/images/dist/images.dat?url';
-import sdeUrl from '@eveshipfit/sde/dist/sde.dat?url';
-import textsUrl from '@eveshipfit/sde/dist/texts.dat?url';
 import { createEngine } from '@eveshipfit/fitting';
-import { loadImages } from '@eveshipfit/images';
-import { loadSde, loadTexts } from '@eveshipfit/sde-loader';
+import { EveImages } from '../sde/images';
+import { loadSdeFiles } from '../sde';
+import { Sde, Texts } from '@eveshipfit/sde-loader';
 import { EveShipFitProvider, ImagesProvider, TextsProvider } from '@eveshipfit/react-hooks';
 import { FittingWheel, ShipStatistics } from '@eveshipfit/ui-ingame';
 import '@eveshipfit/ui-ingame/theme.css';
@@ -13,19 +12,23 @@ import { fetchEsi } from '../api';
 
 type Runtime = {
   engine: Awaited<ReturnType<typeof createEngine>>;
-  images: Awaited<ReturnType<typeof loadImages>>;
-  texts: Awaited<ReturnType<typeof loadTexts>>;
+  images: EveImages;
+  texts: Texts;
 };
 
 let runtime: Promise<Runtime> | null = null;
 
-// One engine per page; data files load once, on first use.
+// One engine per page. The SDE comes straight from sde.evetech.net (patched in
+// the browser and cached per build); type icons come from images.evetech.net.
 function loadRuntime(): Promise<Runtime> {
   runtime ??= Promise.all([
-    loadSde({ url: sdeUrl }).then((sde) => createEngine(sde, { wasm: wasmUrl })),
-    loadImages({ url: imagesUrl }, { baseUrl: '/esf-images/' }),
-    loadTexts({ url: textsUrl }),
-  ]).then(([engine, images, texts]) => ({ engine, images, texts }));
+    loadSdeFiles(),
+    fetch(imagesUrl).then(async (response) => new Uint8Array(await response.arrayBuffer())),
+  ]).then(async ([files, imageIndex]) => ({
+    engine: await createEngine(new Sde(files.sde), { wasm: wasmUrl }),
+    images: new EveImages(imageIndex, { baseUrl: '/esf-images/' }),
+    texts: new Texts(files.texts),
+  }));
   runtime.catch(() => { runtime = null; });
   return runtime;
 }

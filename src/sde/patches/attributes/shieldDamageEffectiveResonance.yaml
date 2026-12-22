@@ -1,0 +1,16 @@
+new:
+  displayName: Shield Effective Resonance
+  tooltipDescription: Share of the damage profile that gets through the shield
+  category: Shield
+  unit: "Inverse Absolute Percent"
+  highIsGood: false
+  published: false
+
+effects:
+  - on: isHull
+    category: passive
+    rules:
+      - {add: shieldEmDamageEffectiveResonance}
+      - {add: shieldExplosiveDamageEffectiveResonance}
+      - {add: shieldKineticDamageEffectiveResonance}
+      - {add: shieldThermalDamageEffectiveResonance}

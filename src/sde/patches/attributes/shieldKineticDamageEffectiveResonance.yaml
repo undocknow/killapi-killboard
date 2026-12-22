@@ -1,0 +1,14 @@
+new:
+  displayName: Shield Effective Kinetic Resonance
+  tooltipDescription: Share of the damage profile that gets through the shield as kinetic damage
+  category: Shield
+  unit: "Inverse Absolute Percent"
+  highIsGood: false
+  published: false
+
+effects:
+  - on: isHull
+    category: passive
+    rules:
+      - {from: damageProfileKinetic}
+      - {mul: shieldKineticDamageResonance}

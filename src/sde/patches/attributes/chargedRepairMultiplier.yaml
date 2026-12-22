@@ -1,0 +1,14 @@
+new:
+  displayName: Charged Repair Multiplier
+  tooltipDescription: Repair multiplier while loaded with Nanite Repair Paste
+  category: Armor
+  unit: Multiplier
+  default: 1
+  highIsGood: true
+  published: false
+
+effects:
+  - on: ancillaryArmorRepairModule
+    category: passive
+    rules:
+      - {from: chargedArmorDamageMultiplier, domain: otherID}

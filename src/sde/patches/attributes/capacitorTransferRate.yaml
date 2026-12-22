@@ -1,0 +1,23 @@
+new:
+  displayName: Capacitor Transfer Rate
+  tooltipDescription: Capacitor per second sent to the target, or drained from it
+  category: Capacitor
+  unit: capacitorPerSecond
+  highIsGood: true
+
+effects:
+  - name: capacitorTransferRate
+    on: remoteCapacitorTransmitter or energyNosferatu
+    category: active
+    rules:
+      - {from: thousand}
+      - {mul: powerTransferAmount}
+      - {div: duration}
+
+  - name: capacitorTransferRateNeutralizer
+    on: energyNeutralizer
+    category: active
+    rules:
+      - {from: thousand}
+      - {mul: energyNeutralizerAmount}
+      - {div: duration}

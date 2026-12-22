@@ -1,0 +1,14 @@
+new:
+  displayName: Capacitor Injection Amount
+  tooltipDescription: Capacitor injected per cycle by a capacitor booster
+  category: Capacitor
+  unit: "capacitor units"
+  default: 0
+  highIsGood: true
+  published: false
+
+effects:
+  - on: capacitorBoosterCharge
+    category: passive
+    rules:
+      - {add: capacitorBonus, domain: otherID}

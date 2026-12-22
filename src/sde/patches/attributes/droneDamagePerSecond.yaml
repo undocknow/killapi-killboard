@@ -1,0 +1,13 @@
+new:
+  displayName: Drone Damage Per Second
+  tooltipDescription: Damage per second (DPS) of all launched drones
+  category: Drones
+  unit: damagePerSecond
+  highIsGood: true
+
+effects:
+  # Drones never reload, so their damage without reload is their damage.
+  - on: damagingDrone
+    category: active
+    rules:
+      - {add: damagePerSecondWithoutReload, domain: shipID}

@@ -1,0 +1,12 @@
+new:
+  displayName: Fighter Bay Used
+  tooltipDescription: Volume of the fighters in the fighter bay
+  category: Fighter Attributes
+  unit: Volume
+  highIsGood: true
+
+effects:
+  - on: isFighter
+    category: passive
+    rules:
+      - {add: volume, domain: shipID}

@@ -1,0 +1,14 @@
+new:
+  displayName: Armor Effective Explosive Resonance
+  tooltipDescription: Share of the damage profile that gets through the armor as explosive damage
+  category: Armor
+  unit: "Inverse Absolute Percent"
+  highIsGood: false
+  published: false
+
+effects:
+  - on: isHull
+    category: passive
+    rules:
+      - {from: damageProfileExplosive}
+      - {mul: armorExplosiveDamageResonance}

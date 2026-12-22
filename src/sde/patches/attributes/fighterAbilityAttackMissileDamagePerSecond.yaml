@@ -1,0 +1,17 @@
+new:
+  displayName: Fighter Attack Missile Damage Per Second
+  tooltipDescription: Damage per second (DPS) of the attack missile ability
+  category: Fighter Abilities
+  unit: damagePerSecond
+  highIsGood: true
+
+addTo:
+  - effect: fighterAbilityAttackM
+    rules:
+      - {add: fighterAbilityAttackMissileDamageEM}
+      - {add: fighterAbilityAttackMissileDamageTherm}
+      - {add: fighterAbilityAttackMissileDamageKin}
+      - {add: fighterAbilityAttackMissileDamageExp}
+      - {mul: fighterAbilityAttackMissileDamageMultiplier}
+      - {mul: thousand}
+      - {div: fighterAbilityAttackMissileDuration}

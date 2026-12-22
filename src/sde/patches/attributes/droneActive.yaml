@@ -1,0 +1,12 @@
+new:
+  displayName: Drones Active
+  tooltipDescription: Number of drones launched
+  category: Drones
+  highIsGood: true
+  published: false
+
+effects:
+  - on: isDrone
+    category: active
+    rules:
+      - {add: droneUsage, domain: shipID}

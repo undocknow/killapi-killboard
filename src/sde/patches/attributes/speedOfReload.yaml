@@ -1,0 +1,21 @@
+new:
+  displayName: Average Reload Time per Cycle
+  tooltipDescription: Extra time each cycle takes (on average), because the module has to stop and reload every so often
+  category: Miscellaneous
+  unit: Milliseconds
+  highIsGood: false
+  published: false
+
+effects:
+  - name: speedOfReload
+    on: moduleCycles and holdsCharge
+    category: active
+    rules:
+      - {from: reloadTime}
+      - {div: chargeAmount}
+
+  - name: speedOfReload2
+    on: moduleCycles and holdsCharge and effect("pointDefense")
+    category: active
+    rules:
+      - {mul: chargeRate}

@@ -1,0 +1,12 @@
+new:
+  displayName: Drone Bay Used
+  tooltipDescription: Volume of the drones in the drone bay
+  category: Drones
+  unit: Volume
+  highIsGood: true
+
+effects:
+  - on: isDrone
+    category: passive
+    rules:
+      - {add: volume, domain: shipID}

@@ -1,0 +1,16 @@
+new:
+  displayName: Armor Effective Resonance
+  tooltipDescription: Share of the damage profile that gets through the armor
+  category: Armor
+  unit: "Inverse Absolute Percent"
+  highIsGood: false
+  published: false
+
+effects:
+  - on: isHull
+    category: passive
+    rules:
+      - {add: armorEmDamageEffectiveResonance}
+      - {add: armorExplosiveDamageEffectiveResonance}
+      - {add: armorKineticDamageEffectiveResonance}
+      - {add: armorThermalDamageEffectiveResonance}

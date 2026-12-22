@@ -1,0 +1,15 @@
+new:
+  displayName: Spool Multiplier
+  tooltipDescription: Damage or repair multiplier at full spool-up
+  category: Miscellaneous
+  unit: Multiplier
+  default: 1
+  highIsGood: true
+  published: false
+
+effects:
+  - name: spoolMultiplier
+    on: spoolsDamage or spoolsRepair
+    category: passive
+    rules:
+      - {add: spoolMultiplierBonus}
