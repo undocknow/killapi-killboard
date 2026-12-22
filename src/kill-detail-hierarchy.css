@@ -842,7 +842,7 @@
   --esf-stats-header: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
   --esf-bonus-header: var(--color-brand-primary);
   --esf-good: var(--color-brand-secondary);
-  padding: 8px;
+  padding: 8px 48px;
   border: 1px solid var(--color-border-light);
   border-radius: 12px;
   background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
@@ -876,8 +876,7 @@
   .kill-detail .kill-fit-panel {
     flex-direction: column;
     align-items: center;
-  }
-  .kill-detail .kill-fit-panel {
-    --esf-wheel-size: min(480px, 90vw);
+    padding: 8px;
+    --esf-wheel-size: min(480px, calc(100vw - 120px));
   }
 }
