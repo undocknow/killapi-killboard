@@ -249,7 +249,10 @@ export async function fetchTypeDogma(data: SdeData, release: Release, ids: Set<n
   await Promise.all([...ids].map(async (id) => {
     const item = data.types.get(id);
     if (!item) return;
-    const raw = await getJson(recordUrl(release, 'typeDogma', id)) as Json;
+    const response = await fetch(recordUrl(release, 'typeDogma', id));
+    if (response.status === 404) { item.attributes = []; item.effects = []; return; }
+    if (!response.ok) throw new Error(`SDE typeDogma/${id}: HTTP ${response.status}`);
+    const raw = await response.json() as Json;
     item.attributes = arr(raw.dogmaAttributes).map((a) => ({ attributeId: n(a.attributeID), value: n(a.value) }));
     item.effects = arr(raw.dogmaEffects).map((e) => ({ effectId: n(e.effectID), isDefault: b(e.isDefault) }));
     if (item.categoryId !== 9) return;
