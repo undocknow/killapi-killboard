@@ -66,8 +66,8 @@ function withoutUnknownItems(esi: Record<string, unknown>, missing: Set<number>)
 /** Racks a killmail item flag can sit in, and their first and last flag. */
 const RACK_FLAGS: Array<{ rack: WheelRack; first: number; size: number }> = [
   { rack: 'low', first: 11, size: 8 },
-  { rack: 'high', first: 19, size: 8 },
-  { rack: 'medium', first: 27, size: 8 },
+  { rack: 'high', first: 27, size: 8 },
+  { rack: 'medium', first: 19, size: 8 },
   { rack: 'rig', first: 92, size: 3 },
   { rack: 'subsystem', first: 125, size: 4 },
 ];
