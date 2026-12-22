@@ -152,7 +152,7 @@ body {
 html {
     background-color: black !important;
     /* Set via style.setProperty by the background picker / domain scripts */
-    --site-bg: image-set(url('/assets/backgrounds/bg2.avif') type('image/avif'), url('/assets/backgrounds/bg2.webp') type('image/webp'));
+    --site-bg: image-set(url('/assets/backgrounds/bg2.avif?v=2') type('image/avif'), url('/assets/backgrounds/bg2.webp?v=2') type('image/webp'));
     position: relative;
     min-height: 100%;
     overflow-y: auto;
@@ -438,7 +438,7 @@ body {
 /* Exo 2 — geometric/tech font similar to EVE's Shentox */
 @font-face {
     font-family: 'Exo 2';
-    src: url('/assets/fonts/Exo2-Variable.woff2') format('woff2');
+    src: url('/assets/fonts/Exo2-Variable.woff2?v=2') format('woff2');
     font-weight: 100 900;
     font-style: normal;
     font-display: swap;
@@ -448,7 +448,7 @@ body {
    Other scripts still use the complete original font above. */
 @font-face {
     font-family: 'Exo 2';
-    src: url('/assets/fonts/Exo2-Latin-v1.woff2') format('woff2');
+    src: url('/assets/fonts/Exo2-Latin-v1.woff2?v=2') format('woff2');
     font-weight: 100 900;
     font-style: normal;
     font-display: swap;
