@@ -58,16 +58,46 @@ function withoutUnknownItems(esi: Record<string, unknown>, missing: Set<number>)
   }) };
 }
 
+/** The wheel, hull and module icons need no SDE; show them while the engine loads. */
+function FitPreview({ esi }: { esi: Record<string, unknown> }) {
+  const victim = typeof esi.victim === 'object' && esi.victim !== null ? esi.victim as Record<string, unknown> : {};
+  const shipId = typeof victim.ship_type_id === 'number' ? victim.ship_type_id : 0;
+  const items = Array.isArray(esi.items) ? esi.items : [];
+  return (
+    <div className="kill-fit-panel">
+      <div className="kill-fit-preview">
+        <div className="kill-fit-preview-wheel">
+          {shipId > 0 && <img src={`https://images.evetech.net/types/${shipId}/render?size=512`} alt="" />}
+        </div>
+        <div className="kill-fit-preview-items">
+          {items.map((item, index) => {
+            if (typeof item !== 'object' || item === null) return null;
+            const typeId = (item as Record<string, unknown>).item_type_id;
+            return typeof typeId === 'number'
+              ? <img key={`${typeId}-${index}`} src={`https://images.evetech.net/types/${typeId}/icon?size=64`} alt="" />
+              : null;
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function FitPanel({ killId }: { killId: string }) {
+  const [esi, setEsi] = useState<Record<string, unknown> | null>(null);
   const [state, setState] = useState<{ runtime: Runtime; fit: ReturnType<Runtime['engine']['createFit']>; full: boolean } | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
+    setEsi(null);
     setState(null);
     setError('');
     fetchEsi(killId)
-      .then(async (esi) => {
+      .then(async (response) => {
+        const esi = response as Record<string, unknown>;
+        if (cancelled) return;
+        setEsi(esi);
         const victim = typeof esi.victim === 'object' && esi.victim !== null ? esi.victim as Record<string, unknown> : {};
         const items = Array.isArray(esi.items) ? esi.items : [];
         const typeIds = [typeof victim.ship_type_id === 'number' ? victim.ship_type_id : 0, ...items.map((item) => {
@@ -97,7 +127,7 @@ export default function FitPanel({ killId }: { killId: string }) {
   }, [killId]);
 
   if (error) return <div className="kill-fit-panel kill-fit-status">{error}</div>;
-  if (!state) return <div className="kill-fit-panel kill-fit-status">Loading fit…</div>;
+  if (!state) return esi ? <FitPreview esi={esi} /> : <div className="kill-fit-panel kill-fit-status">Loading fit…</div>;
   const { runtime: rt, fit } = state;
   return (
     <div className="kill-fit-panel">
