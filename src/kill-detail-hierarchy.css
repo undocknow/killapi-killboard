@@ -842,13 +842,15 @@
   --esf-stats-header: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
   --esf-bonus-header: var(--color-brand-primary);
   --esf-good: var(--color-brand-secondary);
-  padding: 8px 48px;
+  padding: 8px;
   border: 1px solid var(--color-border-light);
   border-radius: 12px;
   background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
 }
 
 .kill-detail .kill-fit-panel > section[aria-label="Fitting"] {
+  /* Implant/booster slots sit ~9% of the wheel outside it; keep them in the content box. */
+  margin-left: calc(var(--esf-wheel-size) * 0.09);
   margin-right: 64px;
 }
 
@@ -884,6 +886,6 @@
     --esf-wheel-size: min(480px, calc(100vw - 120px));
   }
   .kill-detail .kill-fit-panel > section[aria-label="Fitting"] {
-    margin-right: 0;
+    margin-right: calc(var(--esf-wheel-size) * 0.09);
   }
 }
