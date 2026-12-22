@@ -17,12 +17,20 @@ type Runtime = {
 };
 
 let runtime: Promise<Runtime> | null = null;
+let runtimeKey = '';
 
 // One engine per page. The SDE comes straight from sde.evetech.net (patched in
 // the browser and cached per build); type icons come from images.evetech.net.
-function loadRuntime(): Promise<Runtime> {
+function loadRuntime(typeIds: number[]): Promise<Runtime> {
+  const key = typeIds.slice().sort((a, b) => a - b).join(',');
+  if (runtimeKey === key) return runtime ?? (runtime = loadEngine(typeIds));
+  runtimeKey = key;
+  return runtime = loadEngine(typeIds);
+}
+
+function loadEngine(typeIds: number[]): Promise<Runtime> {
   runtime ??= Promise.all([
-    loadSdeFiles(),
+    loadSdeFiles(typeIds),
     fetch(imagesUrl).then(async (response) => new Uint8Array(await response.arrayBuffer())),
   ]).then(async ([files, imageIndex]) => ({
     engine: await createEngine(new Sde(files.sde), { wasm: wasmUrl }),
@@ -41,8 +49,16 @@ export default function FitPanel({ killId }: { killId: string }) {
     let cancelled = false;
     setState(null);
     setError('');
-    Promise.all([loadRuntime(), fetchEsi(killId)])
-      .then(([rt, esi]) => {
+    fetchEsi(killId)
+      .then(async (esi) => {
+        const victim = typeof esi.victim === 'object' && esi.victim !== null ? esi.victim as Record<string, unknown> : {};
+        const items = Array.isArray(esi.items) ? esi.items : [];
+        const typeIds = [typeof victim.ship_type_id === 'number' ? victim.ship_type_id : 0, ...items.map((item) => {
+          if (typeof item !== 'object' || item === null) return 0;
+          const typeId = (item as Record<string, unknown>).item_type_id;
+          return typeof typeId === 'number' ? typeId : 0;
+        })].filter((id) => id > 0);
+        const rt = await loadRuntime(typeIds);
         if (!cancelled) setState({ runtime: rt, fit: rt.engine.createFit(rt.engine.loadText(JSON.stringify(esi))) });
       })
       .catch((reason: unknown) => { if (!cancelled) setError(reason instanceof Error ? reason.message : 'Fit unavailable'); });

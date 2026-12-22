@@ -228,7 +228,7 @@ class Context {
   selectorByName = new Map<string, NamedSelector>();
   sortedTypes: SdeType[] = [];
 
-  constructor(readonly data: SdeData) {}
+  constructor(readonly data: SdeData, readonly partial = false) {}
 
   error(at: string, message: string): void { this.errors.push(`${at}: ${message}`); }
 
@@ -309,8 +309,8 @@ function byLine<T>(text: string, key: string, parseEach: (raw: Record<string, un
 }
 
 /** Apply every patch to the data, in place. Throws if a patch cannot be applied. */
-export function applyPatch(data: SdeData, sources: PatchSources): void {
-  const ctx = new Context(data);
+export function applyPatch(data: SdeData, sources: PatchSources, partial = false): void {
+  const ctx = new Context(data, partial);
   const ids = load(sources.ids) as { attributes: Record<string, number>; effects: Record<string, number>; units: Record<string, number> };
 
   // Index.
@@ -494,7 +494,7 @@ export function applyPatch(data: SdeData, sources: PatchSources): void {
     const matched = ctx.matching(spec.on);
     const name = effectName(spec);
     const entry = ctx.effectByName.get(name);
-    if (!matched.length) { ctx.error(spec.at, `effect "${name}" matches no types`); continue; }
+    if (!matched.length) { if (!partial) ctx.error(spec.at, `effect "${name}" matches no types`); continue; }
     if (!entry) continue;
     for (const item of matched) {
       if (item.effects.some((e) => e.effectId === entry.id)) { ctx.error(spec.at, `type "${item.name}" already has effect "${name}"`); break; }
@@ -503,7 +503,7 @@ export function applyPatch(data: SdeData, sources: PatchSources): void {
   }
   for (const action of actions) {
     const matched = ctx.matching(action.on);
-    if (!matched.length) { ctx.error(action.at, 'matches no types'); continue; }
+    if (!matched.length) { if (!partial) ctx.error(action.at, 'matches no types'); continue; }
     const { removeEffect, setAttribute } = action.raw;
     if (removeEffect) {
       const entry = ctx.effectByName.get(removeEffect);

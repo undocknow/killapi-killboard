@@ -23,7 +23,7 @@ export interface Release {
   release: string;
   buildNumber: number;
   releaseDate: string;
-  tables: Record<string, { jsonl: { url: string } }>;
+  tables: Record<string, { jsonl: { url: string }; record?: { urlTemplate: string } }>;
 }
 
 async function getJson(url: string): Promise<unknown> {
@@ -121,7 +121,7 @@ export async function fetchRelease(): Promise<Release> {
   return await getJson(SDE_BASE) as Release;
 }
 
-export async function fetchSde(release: Release, onTable?: (name: string) => void): Promise<SdeData> {
+export async function fetchSde(release: Release, onTable?: (name: string) => void, onlyDogma?: Set<number>): Promise<SdeData> {
   const data: SdeData = {
     buildNumber: release.buildNumber,
     majorVersion: SDE_MAJOR_VERSION,
@@ -131,6 +131,7 @@ export async function fetchSde(release: Release, onTable?: (name: string) => voi
     dbuffCollections: new Map(), mutaplasmids: new Map(), fighterAbilities: new Map(), typeBonuses: new Map(),
   };
   for (const table of TABLES) {
+    if (onlyDogma?.size === 0 && (table === 'typeDogma' || table === 'fighterAbilitiesByType')) continue;
     const url = release.tables[table]?.jsonl?.url;
     if (!url) throw new Error(`SDE release ${release.release} has no ${table} table`);
     onTable?.(table);
@@ -182,6 +183,7 @@ export async function fetchSde(release: Release, onTable?: (name: string) => voi
           data.dbuffCollections.set(n(raw.dbuffCollectionID), dbuff(raw));
           break;
         case 'typeDogma': {
+          if (onlyDogma && !onlyDogma.has(n(raw.typeID))) break;
           const item = data.types.get(n(raw.typeID));
           if (!item) break;
           item.attributes = arr(raw.dogmaAttributes).map((a) => ({ attributeId: n(a.attributeID), value: n(a.value) }));
@@ -192,6 +194,7 @@ export async function fetchSde(release: Release, onTable?: (name: string) => voi
           data.fighterAbilities.set(n(raw.fighterAbilityID), { id: n(raw.fighterAbilityID), name: en(raw.displayName), effectId: 0 });
           break;
         case 'fighterAbilitiesByType': {
+          if (onlyDogma && !onlyDogma.has(n(raw.typeID))) break;
           const item = data.types.get(n(raw.typeID));
           if (!item) break;
           for (let slot = 0; slot < 3; slot++) {
@@ -230,6 +233,38 @@ export async function fetchSde(release: Release, onTable?: (name: string) => voi
   }
   for (const item of data.types.values()) item.categoryId = data.groups.get(item.groupId)?.categoryId ?? 0;
   return data;
+}
+
+export async function fetchBaseSde(release: Release, onTable?: (name: string) => void): Promise<SdeData> {
+  return fetchSde(release, onTable, new Set());
+}
+
+function recordUrl(release: Release, table: string, id: number): string {
+  const template = release.tables[table]?.record?.urlTemplate;
+  return template ? template.replace('{key}', String(id)) : release.tables[table].jsonl.url.replace(/\.jsonl$/, `/${id}.json`);
+}
+
+/** Fetch only the type dogma needed for this fit; the index contains the other types. */
+export async function fetchTypeDogma(data: SdeData, release: Release, ids: Set<number>): Promise<void> {
+  await Promise.all([...ids].map(async (id) => {
+    const item = data.types.get(id);
+    if (!item) return;
+    const raw = await getJson(recordUrl(release, 'typeDogma', id)) as Json;
+    item.attributes = arr(raw.dogmaAttributes).map((a) => ({ attributeId: n(a.attributeID), value: n(a.value) }));
+    item.effects = arr(raw.dogmaEffects).map((e) => ({ effectId: n(e.effectID), isDefault: b(e.isDefault) }));
+    if (item.categoryId !== 9) return;
+    try {
+      const abilities = await getJson(recordUrl(release, 'fighterAbilitiesByType', id)) as Json;
+      for (let slot = 0; slot < 3; slot++) {
+        const rawAbility = abilities[`abilitySlot${slot}`];
+        if (!rawAbility) continue;
+        const ability = obj(rawAbility);
+        const charges = obj(ability.charges);
+        item.abilities.push({ slot, abilityId: n(ability.abilityID), cooldownSeconds: n(ability.cooldownSeconds),
+          chargeCount: n(charges.chargeCount), rearmTimeSeconds: n(charges.rearmTimeSeconds) });
+      }
+    } catch { /* Fighter has no ability slot in this release. */ }
+  }));
 }
 
 function bonusList(value: unknown): TypeBonus[] {
