@@ -88,12 +88,17 @@ function getClient(target: HTMLCanvasElement, index: ShipIndex): Promise<Tny> {
       scene: SCENE_PATH,
     });
     let previous = performance.now();
+    let lastInteraction = 0;
+    target.addEventListener('pointerdown', () => { lastInteraction = performance.now(); });
+    target.addEventListener('wheel', () => { lastInteraction = performance.now(); }, { passive: true });
     client.SetRenderHandler((instance) => {
       const now = performance.now();
       const dt = Math.min(now - previous, 50) / 1000;
       previous = now;
-      // Idle spin goes through the same orbit spring the user's drag uses.
-      if (dt > 0 && !client.controls._gesture) client.controls.Orbit(dt * 67, 0);
+      // Idle spin goes through the same orbit spring the user's drag uses,
+      // and waits a moment after the last drag or zoom.
+      if (client.controls._gesture) lastInteraction = now;
+      else if (dt > 0 && now - lastInteraction > 3000) client.controls.Orbit(dt * 67, 0);
       instance.RenderScene();
     });
     return client;
