@@ -22,6 +22,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Ship resources are cached by resfile hash; a new EVE build only fetches what changed.
+      - uses: actions/cache@v4
+        with:
+          path: .cache/ship-assets
+          key: ship-assets-${{ github.run_id }}
+          restore-keys: ship-assets-
       - run: npm run build
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}

@@ -848,6 +848,7 @@
   background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
 }
 
+.kill-detail .kill-fit-panel > .kill-hull-wrap,
 .kill-detail .kill-fit-panel > section[aria-label="Fitting"] {
   /* Implant/booster slots sit ~9% of the wheel outside it; keep them in the content box. */
   margin-left: calc(var(--esf-wheel-size) * 0.09);
@@ -885,7 +886,57 @@
     padding: 8px 4px;
     --esf-wheel-size: min(480px, calc(100vw - 120px));
   }
-  .kill-detail .kill-fit-panel > section[aria-label="Fitting"] {
+  .kill-detail .kill-fit-panel > .kill-hull-wrap,
+.kill-detail .kill-fit-panel > section[aria-label="Fitting"] {
     margin-right: calc(var(--esf-wheel-size) * 0.09);
   }
+}
+
+.kill-detail .kill-hull-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--esf-wheel-size);
+  height: var(--esf-wheel-size);
+}
+
+.kill-detail .kill-hull-wrap > section[aria-label="Fitting"] {
+  margin: 0;
+}
+
+.kill-detail .kill-hull-wrap > section[aria-label="Fitting"] > img {
+  visibility: hidden;
+}
+
+.kill-detail .kill-hull-viewer {
+  position: absolute;
+  /* The wheel's innermost icons start at 20% of its size from the centre. */
+  inset: 30.5%;
+  pointer-events: none;
+}
+
+.kill-detail .kill-hull-viewer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 0.2s;
+}
+
+.kill-detail .kill-hull-viewer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: auto;
+  transition: opacity 0.2s;
+}
+
+.kill-detail .kill-hull-viewer[data-ready] img {
+  opacity: 0;
+}
+
+.kill-detail .kill-hull-viewer[data-ready] canvas {
+  opacity: 1;
 }

@@ -10,6 +10,7 @@ import { FittingWheel, ShipStatistics, Wheel, WheelHull, WheelRackMarker, WheelS
 import type { WheelRack } from '@eveshipfit/ui-ingame';
 import '@eveshipfit/ui-ingame/theme.css';
 import { fetchEsi } from '../api';
+import ShipViewer from './ShipViewer';
 
 type Runtime = {
   engine: Awaited<ReturnType<typeof createEngine>>;
@@ -131,24 +132,33 @@ export default function FitPanel({ killId }: { killId: string }) {
     return () => { cancelled = true; };
   }, [killId]);
 
-  if (state && esi) {
-    return (
-      <div className="kill-fit-panel">
-        <ImagesProvider images={state.runtime.images}>
-          <TextsProvider texts={state.runtime.texts}>
-            <EveShipFitProvider key={killId} engine={state.runtime.engine} fit={state.fit}>
-              <FittingWheel readOnly={false} />
-              <ShipStatistics />
-            </EveShipFitProvider>
-          </TextsProvider>
-        </ImagesProvider>
-      </div>
-    );
-  }
-  return (
+  const shipId = esi && typeof victimOf(esi).ship_type_id === 'number' ? victimOf(esi).ship_type_id as number : 0;
+  const content = (
     <div className="kill-fit-panel">
-      {esi ? <FitPreview esi={esi} /> : <div className="kill-fit-wheel-loading">Loading fitting…</div>}
-      <div className="kill-fit-stats-loading">{error || 'Loading statistics…'}</div>
+      <div className="kill-hull-wrap">
+        {state && esi
+          ? <FittingWheel readOnly={false} />
+          : esi
+            ? <FitPreview esi={esi} />
+            : <div className="kill-fit-wheel-loading">Loading fitting…</div>}
+        {shipId > 0 && <ShipViewer shipId={shipId} />}
+      </div>
+      {error
+        ? <div className="kill-fit-stats-loading">{error}</div>
+        : state
+          ? <ShipStatistics />
+          : <div className="kill-fit-stats-loading">Loading statistics…</div>}
     </div>
+  );
+
+  if (!state || !esi) return content;
+  return (
+    <ImagesProvider images={state.runtime.images}>
+      <TextsProvider texts={state.runtime.texts}>
+        <EveShipFitProvider key={killId} engine={state.runtime.engine} fit={state.fit}>
+          {content}
+        </EveShipFitProvider>
+      </TextsProvider>
+    </ImagesProvider>
   );
 }

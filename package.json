@@ -8,11 +8,13 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run ships && tsc --noEmit && vite build",
+    "ships": "node scripts/ship-assets/build.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@carbonenginejs/runtime": "^0.2.0-alpha.0",
     "@eveshipfit/dogma-engine": "^16.0.0",
     "@eveshipfit/fitting": "^2.13.0",
     "@eveshipfit/images": "^3.3857798.0",
