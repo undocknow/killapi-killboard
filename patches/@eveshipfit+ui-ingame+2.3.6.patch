@@ -1,7 +1,16 @@
 diff --git a/node_modules/@eveshipfit/ui-ingame/dist/index.mjs b/node_modules/@eveshipfit/ui-ingame/dist/index.mjs
-index 62688ad..096a5af 100644
+index 62688ad..667086b 100644
 --- a/node_modules/@eveshipfit/ui-ingame/dist/index.mjs
 +++ b/node_modules/@eveshipfit/ui-ingame/dist/index.mjs
+@@ -1050,7 +1050,7 @@ function WheelSlot({ rack, angle, typeId, typeName, chargeTypeId, chargeable = f
+ 	const icon = useRef(null);
+ 	const fitted = typeId !== void 0;
+ 	const iconTypeId = chargeTypeId ?? typeId;
+-	const row = [];
++	let row = [];
+ 	if (fitted && showActions) {
+ 		if (chargeTypeId !== void 0) {
+ 			row.push(onRemoveCharge && {
 @@ -1061,7 +1061,7 @@ function WheelSlot({ rack, angle, typeId, typeName, chargeTypeId, chargeable = f
  					onPress: onRemoveCharge
  				})
@@ -20,7 +29,17 @@ index 62688ad..096a5af 100644
  			key: "info",
  			node: /* @__PURE__ */ jsx(SlotInfo, { onPress: onShowInfo })
  		});
-@@ -5362,52 +5362,12 @@ function useFittingSlot(rack, index, content, available, t0) {
+@@ -1102,7 +1102,8 @@ function WheelSlot({ rack, angle, typeId, typeName, chargeTypeId, chargeable = f
+ 			})
+ 		});
+ 	}
+-	const last = row.findLastIndex((action) => action !== void 0);
++	row = row.filter((action) => action !== void 0);
++	const last = row.length - 1;
+ 	const innermost = actions.first - last * actions.step - actions.size / 2;
+ 	const body = /* @__PURE__ */ jsxs("div", {
+ 		className: WheelSlot_module_default.body,
+@@ -5362,52 +5363,12 @@ function useFittingSlot(rack, index, content, available, t0) {
  		t22 = (event) => {
  			if (!available || content?.preview) return;
  			const anchor = event.currentTarget.querySelector("[data-slot-anchor]") ?? event.currentTarget;
@@ -76,7 +95,7 @@ index 62688ad..096a5af 100644
  		};
  		$[78] = available;
  		$[79] = browse;
-@@ -5431,7 +5391,7 @@ function useFittingSlot(rack, index, content, available, t0) {
+@@ -5431,7 +5392,7 @@ function useFittingSlot(rack, index, content, available, t0) {
  	const t23 = dragging === void 0;
  	let t24;
  	if ($[96] !== browse || $[97] !== empty || $[98] !== rack || $[99] !== ref || $[100] !== stats || $[101] !== store || $[102] !== switchable) {
@@ -85,7 +104,7 @@ index 62688ad..096a5af 100644
  		$[96] = browse;
  		$[97] = empty;
  		$[98] = rack;
-@@ -5555,16 +5515,6 @@ function useFittingSlot(rack, index, content, available, t0) {
+@@ -5555,16 +5516,6 @@ function useFittingSlot(rack, index, content, available, t0) {
  			onContextMenu: t22,
  			actions: t23,
  			onPress: t24,
@@ -102,7 +121,7 @@ index 62688ad..096a5af 100644
  			onTogglePower: togglePower
  		};
  		$[136] = end;
-@@ -5769,7 +5719,7 @@ function FittingAugmentation(t0) {
+@@ -5769,7 +5720,7 @@ function FittingAugmentation(t0) {
  		$[22] = t9;
  	} else t9 = $[22];
  	const shown = t9;
