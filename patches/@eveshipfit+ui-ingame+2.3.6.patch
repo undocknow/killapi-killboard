@@ -1,0 +1,113 @@
+diff --git a/node_modules/@eveshipfit/ui-ingame/dist/index.mjs b/node_modules/@eveshipfit/ui-ingame/dist/index.mjs
+index 62688ad..096a5af 100644
+--- a/node_modules/@eveshipfit/ui-ingame/dist/index.mjs
++++ b/node_modules/@eveshipfit/ui-ingame/dist/index.mjs
+@@ -1061,7 +1061,7 @@ function WheelSlot({ rack, angle, typeId, typeName, chargeTypeId, chargeable = f
+ 					onPress: onRemoveCharge
+ 				})
+ 			});
+-			row.push({
++			row.push(onShowChargeInfo && {
+ 				key: "charge-info",
+ 				node: /* @__PURE__ */ jsx(SlotInfo, { onPress: onShowChargeInfo })
+ 			});
+@@ -1088,7 +1088,7 @@ function WheelSlot({ rack, angle, typeId, typeName, chargeTypeId, chargeable = f
+ 				onPress: onUnfit
+ 			})
+ 		});
+-		row.push({
++		row.push(onShowInfo && {
+ 			key: "info",
+ 			node: /* @__PURE__ */ jsx(SlotInfo, { onPress: onShowInfo })
+ 		});
+@@ -5362,52 +5362,12 @@ function useFittingSlot(rack, index, content, available, t0) {
+ 		t22 = (event) => {
+ 			if (!available || content?.preview) return;
+ 			const anchor = event.currentTarget.querySelector("[data-slot-anchor]") ?? event.currentTarget;
+-			open(event, [
+-				showModuleInfo && {
+-					label: "Show Info",
+-					icon: "module-info",
+-					onSelect: () => showModuleInfo(anchor)
+-				},
+-				"separator",
+-				showChargeInfo && {
+-					label: "Show Charge Info",
+-					icon: "module-info",
+-					onSelect: () => showChargeInfo(anchor)
+-				},
+-				chargeTypeId !== void 0 && removeCharge && {
+-					label: "Remove Charge",
+-					icon: "module-unfit",
+-					onSelect: removeCharge
+-				},
+-				"separator",
+-				mutate && {
+-					label: item?.mutation ? "Edit Mutation" : "Mutate",
+-					onSelect: () => mutate(anchor)
+-				},
+-				item?.mutation && ref !== void 0 && {
+-					label: "Remove Mutation",
+-					onSelect: () => store.setMutation(ref, void 0)
+-				},
+-				"separator",
+-				{
+-					label: "Set Filter for Slot",
+-					onSelect: () => browse(rack)
+-				},
+-				unfit && {
+-					label: "Unfit",
+-					icon: "module-unfit",
+-					onSelect: unfit
+-				},
+-				moveToCargo && {
+-					label: "Move to Cargo",
+-					onSelect: moveToCargo
+-				},
+-				togglePower && {
++			event.preventDefault();
++			togglePower && open(event, [{
+ 					label: stats?.state === "offline" ? "Put Online" : "Put Offline",
+ 					icon: "module-power",
+ 					onSelect: togglePower
+-				}
+-			]);
++				}]);
+ 		};
+ 		$[78] = available;
+ 		$[79] = browse;
+@@ -5431,7 +5391,7 @@ function useFittingSlot(rack, index, content, available, t0) {
+ 	const t23 = dragging === void 0;
+ 	let t24;
+ 	if ($[96] !== browse || $[97] !== empty || $[98] !== rack || $[99] !== ref || $[100] !== stats || $[101] !== store || $[102] !== switchable) {
+-		t24 = switchable ? (event_0) => store.setState(ref, nextState(stats.state, stats.maxState, event_0.shiftKey)) : empty ? () => browse(rack) : void 0;
++		t24 = switchable ? (event_0) => store.setState(ref, nextState(stats.state, stats.maxState, event_0.shiftKey)) : void 0;
+ 		$[96] = browse;
+ 		$[97] = empty;
+ 		$[98] = rack;
+@@ -5555,16 +5515,6 @@ function useFittingSlot(rack, index, content, available, t0) {
+ 			onContextMenu: t22,
+ 			actions: t23,
+ 			onPress: t24,
+-			onDragStart: t25,
+-			onDragEnd: end,
+-			onDragEnter: t26,
+-			onDragLeave: t27,
+-			onDragOver: t28,
+-			onDrop: t29,
+-			onUnfit: unfit,
+-			onShowInfo: showModuleInfo,
+-			onShowChargeInfo: showChargeInfo,
+-			onRemoveCharge: removeCharge,
+ 			onTogglePower: togglePower
+ 		};
+ 		$[136] = end;
+@@ -5769,7 +5719,7 @@ function FittingAugmentation(t0) {
+ 		$[22] = t9;
+ 	} else t9 = $[22];
+ 	const shown = t9;
+-	if (readOnly) {
++	if (true) {
+ 		let t10;
+ 		if ($[23] !== shown) {
+ 			t10 = /* @__PURE__ */ jsx(WheelAugmentationSlot, {
