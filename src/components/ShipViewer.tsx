@@ -93,7 +93,7 @@ function getClient(target: HTMLCanvasElement, index: ShipIndex): Promise<Tny> {
       const dt = Math.min(now - previous, 50) / 1000;
       previous = now;
       // Idle spin goes through the same orbit spring the user's drag uses.
-      if (dt > 0 && !client.controls._gesture) client.controls.Orbit(dt * 200, 0);
+      if (dt > 0 && !client.controls._gesture) client.controls.Orbit(dt * 67, 0);
       instance.RenderScene();
     });
     return client;
