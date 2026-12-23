@@ -92,10 +92,8 @@ function getClient(target: HTMLCanvasElement, index: ShipIndex): Promise<Tny> {
       const now = performance.now();
       const dt = Math.min(now - previous, 50) / 1000;
       previous = now;
-      const camera = instance.camera;
-      if (camera && dt > 0) {
-        camera.SetOrbit((Number.isFinite(camera.yaw) ? camera.yaw! : 0) + dt * 0.18, Number.isFinite(camera.pitch) ? camera.pitch! : 0);
-      }
+      // Idle spin goes through the same orbit spring the user's drag uses.
+      if (dt > 0 && !client.controls._gesture) client.controls.Orbit(dt * 200, 0);
       instance.RenderScene();
     });
     return client;

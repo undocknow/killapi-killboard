@@ -23,6 +23,8 @@ declare module '@carbonenginejs/runtime/wrap' {
   }
 
   export interface TnyControls {
+    /** The pointer gesture in progress ("orbit" or "pan"), or null while idle. */
+    _gesture: string | null;
     Orbit(dx: number, dy: number): void;
   }
 

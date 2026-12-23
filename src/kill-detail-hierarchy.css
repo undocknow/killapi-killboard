@@ -909,8 +909,22 @@
 
 .kill-detail .kill-hull-viewer {
   position: absolute;
-  /* The wheel's innermost icons start at 20% of its size from the centre. */
-  inset: 30.5%;
+  /* Fills the wheel's inner ring (its dark disc is ~74% of the wheel). Sits
+     under the slots so icons and tooltips stay reachable. */
+  inset: 13%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.kill-detail .kill-hull-wrap > section[aria-label="Fitting"] {
+  position: relative;
+  z-index: 1;
+  /* The wheel's empty areas must not swallow drags meant for the ship; its
+     slots set their own pointer-events. */
+  pointer-events: none;
+}
+
+.kill-detail .kill-hull-wrap > section[aria-label="Fitting"] > [class*="centre"] {
   pointer-events: none;
 }
 
@@ -930,6 +944,8 @@
   border-radius: 50%;
   opacity: 0;
   pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
   transition: opacity 0.2s;
 }
 
